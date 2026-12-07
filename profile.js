@@ -372,7 +372,7 @@ const badgeMappersModal = new window.OSMModal(badgeMappersDialog, {
   },
 });
 
-function badgeMapperListItem(row, badgeDetails = '') {
+function badgeMapperListItem(row, showAward = false) {
   const item = element('li');
   const link = element('a');
   link.href = `profile.html?uid=${encodeURIComponent(row.uid)}`;
@@ -389,10 +389,15 @@ function badgeMapperListItem(row, badgeDetails = '') {
     avatar.append(image);
   }
   const name = element('strong', '', row.name || '不明');
-  if (badgeDetails) {
-    const copy = element('span', 'profile-directory-mapper');
-    copy.append(name, element('small', '', badgeDetails));
-    link.append(avatar, copy);
+  if (showAward) {
+    const icon = element('span', 'profile-recent-award-icon', row.badgeIcon || '🏅');
+    icon.setAttribute('aria-hidden', 'true');
+    const title = element('strong', 'profile-recent-award-name', row.badgeName);
+    const mapper = element('span', 'profile-recent-award-mapper');
+    mapper.append(avatar, name);
+    const date = element('time', 'profile-recent-award-date', formatDate(row.earnedAt));
+    date.dateTime = parseUtc(row.earnedAt).toISOString();
+    link.append(icon, title, mapper, date);
   } else {
     link.append(avatar, name);
   }
@@ -768,9 +773,7 @@ async function loadRecentBadgeMappers() {
     const response = await fetch(`${apiUrl}?${query}`);
     const data = await response.json();
     if (!response.ok || !Array.isArray(data.mappers)) throw new Error('Invalid badge mapper response.');
-    list.replaceChildren(...data.mappers.map(row => badgeMapperListItem(
-      row, `${row.badgeIcon} ${row.badgeName}（${formatDate(row.earnedAt)}）`,
-    )));
+    list.replaceChildren(...data.mappers.map(row => badgeMapperListItem(row, true)));
     status.textContent = data.mappers.length
       ? '直近7日間の獲得者を新しい順に最大12人表示しています。'
       : '直近7日間にバッジを獲得したマッパーはいません。';

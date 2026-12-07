@@ -742,6 +742,57 @@
   white-space: nowrap
 }
 
+#profile-recent-badge-list a {
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-areas: "icon badge" "icon mapper" "icon date";
+  gap: 4px 12px;
+  padding: 12px;
+  height: 100%;
+  box-sizing: border-box
+}
+
+.profile-recent-award-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #dceee5;
+  font-size: 29px
+}
+
+#profile-recent-badge-list .profile-recent-award-name {
+  grid-area: badge;
+  color: #163e34;
+  white-space: normal;
+  overflow-wrap: anywhere
+}
+
+.profile-recent-award-mapper {
+  grid-area: mapper;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere
+}
+
+#profile-recent-badge-list .profile-related-avatar {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  font-size: 10px
+}
+
+.profile-recent-award-date {
+  grid-area: date;
+  color: #536a61;
+  font-size: 12px
+}
+
 
 .profile-next-badge {
   min-width: 0
