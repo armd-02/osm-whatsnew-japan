@@ -608,14 +608,12 @@ function mapperListItem(row, index, showBreakdown = true) {
   return item;
 }
 
-function renderDirectoryMappers(prefecture, rows) {
+function renderDirectoryMappers(rows) {
   const results = document.querySelector('#profile-directory-results');
   const list = document.querySelector('#profile-directory-list');
-  document.querySelector('#profile-directory-title').textContent = '最近更新したマッパー';
-  document.querySelector('#profile-directory-count').textContent = '';
-  document.querySelector('#profile-directory-status').textContent = rows.length
-    ? `${prefecture ? `${prefecture}で活動したマッパーを、` : ''}最終活動日時が新しい順に表示しています。`
-    : '表示できるマッパーがいません。';
+  const status = document.querySelector('#profile-directory-status');
+  status.textContent = rows.length ? '' : '表示できるマッパーがいません。';
+  status.hidden = rows.length > 0;
   list.replaceChildren(...rows.map(mapperListItem));
   results.hidden = false;
 }
@@ -753,10 +751,13 @@ function initializeMapperSearch() {
 async function loadDirectoryMappers(prefecture, {scroll = true} = {}) {
   const results = document.querySelector('#profile-directory-results');
   const status = document.querySelector('#profile-directory-status');
-  document.querySelector('#profile-directory-title').textContent = '最近更新したマッパー';
+  document.querySelector('#profile-directory-title').textContent = prefecture
+    ? `${prefecture}で最近更新したマッパー`
+    : '最近更新したマッパー';
   document.querySelector('#profile-directory-count').textContent = '';
   document.querySelector('#profile-directory-list').replaceChildren();
   status.textContent = 'マッパーを読み込んでいます…';
+  status.hidden = false;
   results.hidden = false;
   if (scroll) results.scrollIntoView({behavior: 'smooth', block: 'start'});
   const query = new URLSearchParams({mode: 'profile_region_mappers'});
@@ -764,7 +765,7 @@ async function loadDirectoryMappers(prefecture, {scroll = true} = {}) {
   const response = await fetch(`${apiUrl}?${query}`);
   const data = await response.json();
   if (!response.ok || data.error) throw new Error(data.error || `API: HTTP ${response.status}`);
-  renderDirectoryMappers(prefecture, Array.isArray(data.mappers) ? data.mappers : []);
+  renderDirectoryMappers(Array.isArray(data.mappers) ? data.mappers : []);
 }
 
 async function loadRecentBadgeMappers() {
