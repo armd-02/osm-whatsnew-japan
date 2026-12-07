@@ -10,7 +10,6 @@ const contentElement = document.querySelector('#profile-content');
 let apiUrl = '';
 let categoryRules = {};
 let activityMap = null;
-let directoryMap = null;
 let prefectureGeoJsonPromise = null;
 let newlyEarnedBadgeKeys = new Set();
 let badgeEffectPlaying = false;
@@ -567,20 +566,6 @@ async function renderActivityMap(rows) {
   });
 }
 
-function prefectureName(feature) {
-  return String(feature?.properties?.['name:ja'] || feature?.properties?.name || '');
-}
-
-function featureBounds(feature) {
-  const bounds = new maplibregl.LngLatBounds();
-  const extendCoordinates = coordinates => {
-    if (typeof coordinates?.[0] === 'number') bounds.extend(coordinates);
-    else coordinates?.forEach(extendCoordinates);
-  };
-  extendCoordinates(feature?.geometry?.coordinates);
-  return bounds;
-}
-
 function mapperListItem(row, index, showBreakdown = true) {
   const item = element('li');
   const link = element('a');
@@ -609,13 +594,11 @@ function mapperListItem(row, index, showBreakdown = true) {
 }
 
 function renderDirectoryMappers(rows) {
-  const results = document.querySelector('#profile-directory-results');
   const list = document.querySelector('#profile-directory-list');
   const status = document.querySelector('#profile-directory-status');
   status.textContent = rows.length ? '' : '表示できるマッパーがいません。';
   status.hidden = rows.length > 0;
   list.replaceChildren(...rows.map(mapperListItem));
-  results.hidden = false;
 }
 
 function renderMapperSearchResults(rows, query) {
@@ -748,24 +731,82 @@ function initializeMapperSearch() {
   });
 }
 
-async function loadDirectoryMappers(prefecture, {scroll = true} = {}) {
-  const results = document.querySelector('#profile-directory-results');
-  const status = document.querySelector('#profile-directory-status');
-  document.querySelector('#profile-directory-title').textContent = prefecture
-    ? `${prefecture}で最近更新したマッパー`
-    : '最近更新したマッパー';
-  document.querySelector('#profile-directory-count').textContent = '';
-  document.querySelector('#profile-directory-list').replaceChildren();
-  status.textContent = 'マッパーを読み込んでいます…';
-  status.hidden = false;
-  results.hidden = false;
-  if (scroll) results.scrollIntoView({behavior: 'smooth', block: 'start'});
+const mapperRegions = {
+  '北海道・東北': ['北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県'],
+  '関東': ['茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県'],
+  '中部': ['新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県', '岐阜県', '静岡県', '愛知県'],
+  '近畿': ['三重県', '滋賀県', '京都府', '大阪府', '兵庫県', '奈良県', '和歌山県'],
+  '中国': ['鳥取県', '島根県', '岡山県', '広島県', '山口県'],
+  '四国': ['徳島県', '香川県', '愛媛県', '高知県'],
+  '九州・沖縄': ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県'],
+};
+
+async function fetchDirectoryMappers(prefecture, signal) {
   const query = new URLSearchParams({mode: 'profile_region_mappers'});
   if (prefecture) query.set('prefecture', prefecture);
-  const response = await fetch(`${apiUrl}?${query}`);
+  const response = await fetch(`${apiUrl}?${query}`, {signal});
   const data = await response.json();
-  if (!response.ok || data.error) throw new Error(data.error || `API: HTTP ${response.status}`);
-  renderDirectoryMappers(Array.isArray(data.mappers) ? data.mappers : []);
+  if (!response.ok || !Array.isArray(data.mappers)) {
+    throw new Error(data.error || `API: HTTP ${response.status}`);
+  }
+  return data.mappers;
+}
+
+function mergeRegionalMappers(lists) {
+  const mappers = new Map();
+  for (const row of lists.flat()) {
+    const uid = String(row.uid);
+    const mapper = mappers.get(uid);
+    if (mapper) {
+      mapper.total += row.total;
+      mapper.creates += row.creates;
+      mapper.modifies += row.modifies;
+    } else {
+      mappers.set(uid, {...row});
+    }
+  }
+  return [...mappers.values()].sort((left, right) =>
+    String(right.lastActivityAt || '').localeCompare(String(left.lastActivityAt || ''))
+    || right.total - left.total
+    || left.name.localeCompare(right.name, 'ja')
+    || String(left.uid).localeCompare(String(right.uid)),
+  ).slice(0, 100);
+}
+
+function initializeDirectoryRegionSelect() {
+  const select = document.querySelector('#profile-directory-region');
+  const status = document.querySelector('#profile-directory-status');
+  const title = document.querySelector('#profile-directory-title');
+  const list = document.querySelector('#profile-directory-list');
+  let controller;
+  for (const [region, prefectures] of Object.entries(mapperRegions)) {
+    const group = element('optgroup');
+    group.label = region;
+    group.append(new Option(`${region}（全域）`, region));
+    group.append(...prefectures.map(name => new Option(name, name)));
+    select.append(group);
+  }
+  const load = async () => {
+    controller?.abort();
+    controller = new AbortController();
+    const {signal} = controller;
+    const region = select.value;
+    title.textContent = region ? `${region}で最近更新したマッパー` : '最近更新したマッパー';
+    list.replaceChildren();
+    status.textContent = 'マッパーを読み込んでいます…';
+    status.hidden = false;
+    try {
+      const prefectures = mapperRegions[region];
+      const rows = prefectures
+        ? mergeRegionalMappers(await Promise.all(prefectures.map(name => fetchDirectoryMappers(name, signal))))
+        : await fetchDirectoryMappers(region, signal);
+      if (!signal.aborted) renderDirectoryMappers(rows);
+    } catch (error) {
+      if (!signal.aborted) status.textContent = `読み込めませんでした：${error.message}`;
+    }
+  };
+  select.addEventListener('change', load);
+  void load();
 }
 
 async function loadRecentBadgeMappers() {
@@ -795,77 +836,7 @@ async function initializeDirectory() {
   statusElement.hidden = true;
   void loadRecentBadgeMappers();
   initializeMapperSearch();
-  loadDirectoryMappers('', {scroll: false}).catch(error => {
-    document.querySelector('#profile-directory-status').textContent = `読み込めませんでした：${error.message}`;
-  });
-  if (!prefectureGeoJsonPromise) {
-    prefectureGeoJsonPromise = fetch('data/prefectures.min.geojson').then(response => {
-      if (!response.ok) throw new Error(`都道府県地図: HTTP ${response.status}`);
-      return response.json();
-    });
-  }
-  const geojson = await prefectureGeoJsonPromise;
-  directoryMap = new maplibregl.Map({
-    container: 'profile-directory-map',
-    center: [137.2, 36.2],
-    zoom: 4.15,
-    maxZoom: 8,
-    maxBounds: [[118, 18], [158, 50]],
-    style: './tiles/osmfj_poi.json',
-    locale: window.osmSharedMapControls.locale,
-  });
-  window.osmSharedMapControls.add(directoryMap);
-  directoryMap.on('load', () => {
-    directoryMap.addSource('profile-directory-prefectures', {type: 'geojson', data: geojson});
-    const firstSymbolLayer = directoryMap.getStyle().layers.find(layer => layer.type === 'symbol')?.id;
-    directoryMap.addLayer({
-      id: 'profile-directory-prefecture-fill',
-      type: 'fill',
-      source: 'profile-directory-prefectures',
-      paint: {'fill-color': '#38a37d', 'fill-opacity': .18, 'fill-outline-color': '#35674f'},
-    }, firstSymbolLayer);
-    directoryMap.addLayer({
-      id: 'profile-directory-prefecture-outline',
-      type: 'line',
-      source: 'profile-directory-prefectures',
-      paint: {
-        'line-color': '#285b47',
-        'line-width': 1,
-        'line-opacity': .9,
-      },
-    }, firstSymbolLayer);
-    directoryMap.addLayer({
-      id: 'profile-directory-prefecture-selected',
-      type: 'fill',
-      source: 'profile-directory-prefectures',
-      filter: ['==', ['coalesce', ['get', 'name:ja'], ['get', 'name']], ''],
-      paint: {'fill-color': '#087f5b', 'fill-opacity': .5},
-    }, firstSymbolLayer);
-    directoryMap.addLayer({
-      id: 'profile-directory-prefecture-selected-outline',
-      type: 'line',
-      source: 'profile-directory-prefectures',
-      filter: ['==', ['coalesce', ['get', 'name:ja'], ['get', 'name']], ''],
-      paint: {
-        'line-color': '#f05a24',
-        'line-width': 2,
-      },
-    }, firstSymbolLayer);
-    directoryMap.on('click', 'profile-directory-prefecture-fill', event => {
-      const feature = event.features?.[0];
-      const name = prefectureName(feature);
-      if (!name) return;
-      directoryMap.setFilter('profile-directory-prefecture-selected', ['==', ['coalesce', ['get', 'name:ja'], ['get', 'name']], name]);
-      directoryMap.setFilter('profile-directory-prefecture-selected-outline', ['==', ['coalesce', ['get', 'name:ja'], ['get', 'name']], name]);
-      const bounds = featureBounds(feature);
-      if (!bounds.isEmpty()) directoryMap.fitBounds(bounds, {padding: 45, maxZoom: 7, duration: 500});
-      loadDirectoryMappers(name).catch(error => {
-        document.querySelector('#profile-directory-status').textContent = `読み込めませんでした：${error.message}`;
-      });
-    });
-    directoryMap.on('mouseenter', 'profile-directory-prefecture-fill', () => { directoryMap.getCanvas().style.cursor = 'pointer'; });
-    directoryMap.on('mouseleave', 'profile-directory-prefecture-fill', () => { directoryMap.getCanvas().style.cursor = ''; });
-  });
+  initializeDirectoryRegionSelect();
 }
 
 function osmObjectUrl(row) {

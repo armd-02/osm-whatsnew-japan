@@ -33,7 +33,7 @@
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css?v=20261208-1">
-  <link rel="stylesheet" href="profile.css?v=20261208-2">
+  <link rel="stylesheet" href="profile.css?v=20261208-3">
 </head>
 <body class="profile-page">
   <header>
@@ -56,26 +56,28 @@
     <p id="profile-status" class="profile-status" role="status" aria-live="polite">地図または分析画面のマッパー名からプロフィールを開いてください。</p>
 
     <section id="profile-directory" class="profile-directory" hidden>
-      <div class="profile-directory-map-panel primary-map-panel map-surface">
-        <div id="profile-directory-map" class="primary-map-canvas" role="application" aria-label="都道府県を選択する地図"></div>
-        <section class="profile-directory-search map-overlay-panel map-overlay-panel-top-left" aria-labelledby="profile-mapper-search-title">
-          <h2 id="profile-mapper-search-title" class="region-summary-title">マッパーを探す</h2>
-          <form id="profile-mapper-search-form" role="search">
-            <label class="visually-hidden" for="profile-mapper-search-input">ユーザー名</label>
-            <input id="profile-mapper-search-input" name="q" type="search" maxlength="255" autocomplete="off" placeholder="ユーザー名の先頭を入力" required role="combobox" aria-autocomplete="list" aria-controls="profile-mapper-search-results" aria-expanded="false">
-            <button type="submit">検索</button>
-          </form>
-          <div id="profile-mapper-search-results" class="profile-mapper-search-results" role="listbox" aria-label="マッパー候補" aria-live="polite" hidden></div>
-        </section>
-      </div>
+      <section class="profile-directory-search map-followup-content content-panel" aria-labelledby="profile-mapper-search-title">
+        <h2 id="profile-mapper-search-title" class="region-summary-title">マッパーを探す</h2>
+        <form id="profile-mapper-search-form" role="search">
+          <label class="visually-hidden" for="profile-mapper-search-input">ユーザー名</label>
+          <input id="profile-mapper-search-input" name="q" type="search" maxlength="255" autocomplete="off" placeholder="ユーザー名の先頭を入力" required role="combobox" aria-autocomplete="list" aria-controls="profile-mapper-search-results" aria-expanded="false">
+          <button type="submit">検索</button>
+        </form>
+        <div id="profile-mapper-search-results" class="profile-mapper-search-results" role="listbox" aria-label="マッパー候補" aria-live="polite" hidden></div>
+      </section>
       <section id="profile-recent-badges" class="map-followup-content content-panel" aria-labelledby="profile-recent-badge-title">
         <div class="profile-section-heading section-heading"><h3 id="profile-recent-badge-title">最近バッジを獲得したマッパー</h3></div>
         <p id="profile-recent-badge-status" class="profile-directory-result-status" role="status">読み込んでいます…</p>
         <ul id="profile-recent-badge-list" class="item-grid mapper-list profile-badge-mapper-list"></ul>
       </section>
-      <section id="profile-directory-results" class="map-followup-content content-panel" aria-live="polite" hidden>
-        <div class="profile-section-heading section-heading"><div><h3 id="profile-directory-title"></h3></div><span id="profile-directory-count"></span></div>
-        <p id="profile-directory-status" class="profile-directory-result-status"></p>
+      <section id="profile-directory-results" class="map-followup-content content-panel" aria-labelledby="profile-directory-title">
+        <div class="profile-section-heading section-heading">
+          <h3 id="profile-directory-title" aria-live="polite">最近更新したマッパー</h3>
+          <select id="profile-directory-region" aria-label="マッパーの活動地域">
+            <option value="">全国・全地域</option>
+          </select>
+        </div>
+        <p id="profile-directory-status" class="profile-directory-result-status" role="status"></p>
         <ol id="profile-directory-list" class="item-grid mapper-list"></ol>
       </section>
     </section>
@@ -114,6 +116,6 @@
   <script src="modal.js?v=20260814-7"></script>
   <script src="help.js?v=20261208-1"></script>
   <script src="map-view.js?v=20260811-1"></script>
-  <script src="profile.js?v=20261208-5"></script>
+  <script src="profile.js?v=20261208-6"></script>
 </body>
 </html>

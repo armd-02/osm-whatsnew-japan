@@ -29,11 +29,6 @@
 }
 
 
-@media(min-width:701px) {
-  .profile-directory-search { width: min(460px, calc(100% - 20px)) }
-}
-
-
 .profile-directory-search form {
   display: flex;
   gap: 8px;
@@ -110,8 +105,19 @@
 }
 
 
-#profile-directory-results {
-  scroll-margin-top: 12px
+#profile-directory-results .section-heading {
+  flex-wrap: wrap;
+  gap: 8px 16px
+}
+
+#profile-directory-region {
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #a9c2b9;
+  border-radius: 8px;
+  background: #fff;
+  color: #163e34;
+  font: inherit
 }
 
 
