@@ -743,48 +743,58 @@
 }
 
 #profile-recent-badge-list a {
-  grid-template-columns: 48px minmax(0, 1fr);
-  grid-template-areas: "icon badge" "icon mapper" "icon date";
-  gap: 4px 12px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
   padding: 12px;
   height: 100%;
   box-sizing: border-box
+}
+
+.profile-recent-award-badge {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-areas: "icon badge" "icon date";
+  align-items: center;
+  column-gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff
 }
 
 .profile-recent-award-icon {
   grid-area: icon;
   display: grid;
   place-items: center;
-  align-self: start;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
   background: #dceee5;
-  font-size: 29px
+  font-size: 22px
 }
 
 #profile-recent-badge-list .profile-recent-award-name {
   grid-area: badge;
   color: #163e34;
+  font-size: 13px;
   white-space: normal;
   overflow-wrap: anywhere
 }
 
 .profile-recent-award-mapper {
-  grid-area: mapper;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 17px;
   overflow-wrap: anywhere
 }
 
 #profile-recent-badge-list .profile-related-avatar {
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
-  font-size: 10px
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  font-size: 13px
 }
 
 .profile-recent-award-date {

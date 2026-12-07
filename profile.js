@@ -397,7 +397,9 @@ function badgeMapperListItem(row, showAward = false) {
     mapper.append(avatar, name);
     const date = element('time', 'profile-recent-award-date', formatDate(row.earnedAt));
     date.dateTime = parseUtc(row.earnedAt).toISOString();
-    link.append(icon, title, mapper, date);
+    const badge = element('span', 'profile-recent-award-badge');
+    badge.append(icon, title, date);
+    link.append(mapper, badge);
   } else {
     link.append(avatar, name);
   }
