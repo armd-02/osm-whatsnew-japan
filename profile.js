@@ -372,7 +372,7 @@ const badgeMappersModal = new window.OSMModal(badgeMappersDialog, {
   },
 });
 
-function badgeMapperListItem(row) {
+function badgeMapperListItem(row, badgeDetails = '') {
   const item = element('li');
   const link = element('a');
   link.href = `profile.html?uid=${encodeURIComponent(row.uid)}`;
@@ -388,7 +388,14 @@ function badgeMapperListItem(row) {
     image.src = row.avatarUrl;
     avatar.append(image);
   }
-  link.append(avatar, element('strong', '', row.name || '不明'));
+  const name = element('strong', '', row.name || '不明');
+  if (badgeDetails) {
+    const copy = element('span', 'profile-directory-mapper');
+    copy.append(name, element('small', '', badgeDetails));
+    link.append(avatar, copy);
+  } else {
+    link.append(avatar, name);
+  }
   item.append(link);
   return item;
 }
@@ -399,7 +406,7 @@ function renderBadgeMappers(data) {
   document.querySelector('#profile-badge-mappers-count').textContent =
     `${numberFormat.format(total)}名のマッパーがこのバッジを所持しています。`;
   const list = document.querySelector('#profile-badge-mappers-list');
-  list.replaceChildren(...rows.map(badgeMapperListItem));
+  list.replaceChildren(...rows.map(row => badgeMapperListItem(row)));
   if (!rows.length) list.append(element('li', 'profile-empty', 'このバッジを所持しているマッパーはいません。'));
 }
 
@@ -753,10 +760,34 @@ async function loadDirectoryMappers(prefecture, {scroll = true} = {}) {
   renderDirectoryMappers(prefecture, Array.isArray(data.mappers) ? data.mappers : []);
 }
 
+async function loadRecentBadgeMappers() {
+  const section = document.querySelector('#profile-recent-badges');
+  const status = document.querySelector('#profile-recent-badge-status');
+  const list = document.querySelector('#profile-recent-badge-list');
+  const query = new URLSearchParams({mode: 'recent_badge_mappers'});
+  try {
+    const response = await fetch(`${apiUrl}?${query}`);
+    const data = await response.json();
+    if (response.status === 400 && data.error === 'Unsupported mode.') return;
+    if (!response.ok || !Array.isArray(data.mappers)) throw new Error('Invalid badge mapper response.');
+    list.replaceChildren(...data.mappers.map(row => badgeMapperListItem(
+      row, `${row.badgeIcon} ${row.badgeName}（${formatDate(row.earnedAt)}）`,
+    )));
+    status.textContent = data.mappers.length
+      ? '直近7日間の獲得者を新しい順に最大12人表示しています。'
+      : '直近7日間にバッジを獲得したマッパーはいません。';
+    section.hidden = false;
+  } catch (error) {
+    status.textContent = '最近のバッジ獲得者を読み込めませんでした。';
+    console.error('最近のバッジ獲得者の取得に失敗しました:', error);
+  }
+}
+
 async function initializeDirectory() {
   const directory = document.querySelector('#profile-directory');
   directory.hidden = false;
   statusElement.hidden = true;
+  void loadRecentBadgeMappers();
   initializeMapperSearch();
   loadDirectoryMappers('', {scroll: false}).catch(error => {
     document.querySelector('#profile-directory-status').textContent = `読み込めませんでした：${error.message}`;

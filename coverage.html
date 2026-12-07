@@ -36,8 +36,8 @@
   <meta name="twitter:description" content="OSM What’s New Japanが収集した対象地物を、約1kmの地図タイル単位で集計して表示します。">
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="style.css?v=20261025-2">
-  <link rel="stylesheet" href="coverage.css?v=20260811-7">
+  <link rel="stylesheet" href="style.css?v=20261208-1">
+  <link rel="stylesheet" href="coverage.css?v=20261208-1">
 </head>
 
 <body class="coverage-page">
@@ -54,10 +54,15 @@
       <a class="header-view-tab" href="profile.html">マッパー</a>
     </nav>
   </header>
+  <section class="site-intro" aria-labelledby="site-intro-title" data-intro-storage-key="osm-coverage-intro-closed">
+    <h2 id="site-intro-title">更新密度を見る</h2>
+    <p><span>最近の更新が集中している地域を見られます。</span><span>更新が少ない地域も、実際の地図と比べてみましょう。</span></p>
+    <button class="site-intro-close" type="button" aria-label="案内を閉じる" title="案内を閉じる">×</button>
+  </section>
   <main>
     <div id="map" class="map-surface" aria-label="約1kmタイルごとの対象地物密度"></div>
     <section class="panel map-overlay-panel" aria-labelledby="panel-title">
-      <h2 id="panel-title" class="region-summary-title">更新密度（約1kmメッシュ）</h2><p>最近の更新が集中している地域を見られます。更新が少ない地域も、実際の地図と比べてみましょう。</p>
+      <h2 id="panel-title" class="region-summary-title">更新密度（約1kmメッシュ）</h2>
       <div class="controls">
         <label for="days">対象期間</label>
         <select id="days" class="form-select">
@@ -84,7 +89,7 @@
 
   <script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
   <script src="modal.js?v=20260814-7"></script>
-  <script src="help.js?v=20261025-2"></script>
+  <script src="help.js?v=20261208-1"></script>
   <script src="map-view.js?v=20260811-1"></script>
   <script>
     'use strict';
@@ -122,6 +127,9 @@
       maxBounds: [[118, 18], [158, 60]],
       style: './tiles/osmfj_poi.json',
       locale: window.osmSharedMapControls.locale,
+    });
+    document.querySelector('.site-intro-close').addEventListener('click', () => {
+      window.setTimeout(() => map.resize(), 0);
     });
     window.osmSharedMapControls.add(map);
     window.osmSharedMapView.bind(map);

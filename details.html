@@ -35,7 +35,7 @@
   <meta name="twitter:description" content="日本全国または都道府県を選び、OpenStreetMapで更新された地物を、代表タグ・編集者・日付別に集計できます。">
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="style.css?v=20261025-2">
+  <link rel="stylesheet" href="style.css?v=20261208-1">
   <link rel="stylesheet" href="details.css?v=20261025-19">
 </head>
 <body class="details-page">
@@ -49,9 +49,12 @@
       <a class="header-view-tab" href="profile.html">マッパー</a>
     </nav>
   </header>
+  <section class="site-intro" aria-labelledby="site-intro-title" data-intro-storage-key="osm-details-intro-closed">
+    <h2 id="site-intro-title">地域や種類ごとの更新を分析</h2>
+    <p><span>地域や種類ごとの更新の偏りから、次に調べたい場所・施設を探せます。</span><span>気になる場所は、自分でも追加・修正できます。 <a href="https://learnosm.org/ja/beginner/" target="_blank" rel="noopener noreferrer">はじめての地図編集（日本語ガイド）<span class="visually-hidden">（新しいタブで開く）</span></a></span></p>
+    <button class="site-intro-close" type="button" aria-label="案内を閉じる" title="案内を閉じる">×</button>
+  </section>
   <main class="wide-page-main">
-    <p class="page-view-guide">地域や種類ごとの更新の偏りから、次に調べたい場所・施設を探せます。</p>
-    <p class="page-participate">気になる場所は、自分でも追加・修正できます。 <a href="https://learnosm.org/ja/beginner/" target="_blank" rel="noopener noreferrer">はじめての地図編集（日本語ガイド）<span class="visually-hidden">（新しいタブで開く）</span></a></p>
     <section class="prefecture-map-panel primary-map-panel map-surface">
       <div class="map-guide map-overlay-panel map-overlay-panel-top-left"><div class="map-guide-title"><h2 id="details-map-title" class="region-summary-title">地域集計(全国)</h2></div><form id="filter" class="map-guide-dates"><label><span>期間</span><select id="days" class="form-select form-select-compact"><option value="7" selected>1週間</option><option value="14">2週間</option><option value="30">1ヵ月</option><option value="183">半年</option><option value="365">1年</option><option value="custom">任意</option></select></label><label><input id="from" type="date" required aria-label="開始日"></label><span class="map-guide-date-separator mobile-hidden" aria-hidden="true">〜</span><label><input id="to" type="date" required disabled aria-label="終了日"></label></form></div>
       <p id="status" class="map-status">データを読み込んでいます…</p>
@@ -78,7 +81,7 @@
   <script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
   <script src="modal.js?v=20260814-7"></script>
-  <script src="help.js?v=20261025-2"></script>
+  <script src="help.js?v=20261208-1"></script>
   <script src="map-view.js?v=20260811-1"></script>
   <script src="details.js?v=20261025-20"></script>
 </body>

@@ -1,13 +1,5 @@
 const mapPageUrl = new URL(window.location.href);
-const indexIntro = document.querySelector('.index-intro');
-const indexIntroClose = document.querySelector('#index-intro-close');
-const INDEX_INTRO_SESSION_KEY = 'osm-index-intro-closed';
-try {
-  if (sessionStorage.getItem(INDEX_INTRO_SESSION_KEY) === '1') indexIntro.hidden = true;
-} catch { /* Session storage is optional. */ }
-indexIntroClose?.addEventListener('click', () => {
-  indexIntro.hidden = true;
-  try { sessionStorage.setItem(INDEX_INTRO_SESSION_KEY, '1'); } catch { /* Session storage is optional. */ }
+document.querySelector('.site-intro-close')?.addEventListener('click', () => {
   window.setTimeout(() => map.resize(), 0);
 });
 const WIDE_MAP_BOUNDS = [[115, 4], [155, 46]];
@@ -48,11 +40,6 @@ const rawPrefectureCode = (mapPageUrl.searchParams.get('pref') || '').toUpperCas
 const requestedPrefectureCode = /^JP-\d{2}$/.test(rawPrefectureCode) ? rawPrefectureCode : '';
 const requestedTimeValue = Date.parse(mapPageUrl.searchParams.get('time') || '');
 let pendingSharedTime = Number.isFinite(requestedTimeValue) ? requestedTimeValue : null;
-if (mapPageUrl.search) {
-  const cleanUrl = new URL(mapPageUrl);
-  cleanUrl.search = '';
-  window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.hash);
-}
 
 const map = new maplibregl.Map({
   container: 'map',
@@ -80,6 +67,7 @@ const poiTypeSelect = document.querySelector('#poi-type');
 const timeline = document.querySelector('#timeline');
 const range = document.querySelector('#time-range');
 const timelineRangeControl = document.querySelector('.timeline-range-control');
+const timelineSummaryRange = document.querySelector('.timeline-summary-range');
 const timelineRangeRow = document.querySelector('.timeline-range-row');
 const timelineResetButton = document.querySelector('#timeline-reset');
 const timelineMapTitle = document.querySelector('#timeline-map-title');
@@ -1003,12 +991,27 @@ function selectedPrefectureFeature() {
   return prefectureFeatures.find(feature => prefectureName(feature) === selectedPrefecture) || null;
 }
 
-function buildCurrentViewUrl({includeTime = false} = {}) {
-  const url = new URL(window.location.href);
+function setMapPositionParameters(url) {
   const center = map.getCenter();
   url.searchParams.set('lat', center.lat.toFixed(5));
   url.searchParams.set('lon', center.lng.toFixed(5));
   url.searchParams.set('zoom', map.getZoom().toFixed(2));
+}
+
+function updateMapPositionUrl(url) {
+  setMapPositionParameters(url);
+  replaceViewUrl(url);
+}
+
+function replaceViewUrl(url) {
+  if (url.href !== window.location.href) {
+    window.history.replaceState(window.history.state, '', url);
+  }
+}
+
+function buildCurrentViewUrl() {
+  const url = new URL(window.location.href);
+  setMapPositionParameters(url);
 
   const code = prefectureCode(selectedPrefectureFeature());
   if (code) url.searchParams.set('pref', code);
@@ -1029,16 +1032,18 @@ function buildCurrentViewUrl({includeTime = false} = {}) {
 
   url.searchParams.delete('play');
 
-  if (!includeTime) {
-    url.searchParams.delete('time');
-  } else if (pendingSharedTime !== null) {
+  if (pendingSharedTime !== null) {
     url.searchParams.set('time', new Date(pendingSharedTime).toISOString());
-  } else if (!timeline.hidden && Number.isFinite(Number(range.value))) {
+  } else if (!timeline.hidden && !range.disabled && Number.isFinite(Number(range.value))) {
     url.searchParams.set('time', new Date(Number(range.value)).toISOString());
   } else {
     url.searchParams.delete('time');
   }
   return url;
+}
+
+function updateTimelineViewUrl() {
+  if (!demoCanvas && !timeline.hidden) replaceViewUrl(buildCurrentViewUrl());
 }
 
 function resetSharedTimelineTime() {
@@ -1435,6 +1440,7 @@ function clearMarkers({preserveDemo = false} = {}) {
 }
 
 function pauseTimeline() {
+  const wasPlaying = isPlaying;
   isPlaying = false;
   if (playbackTimer !== null) {
     clearTimeout(playbackTimer);
@@ -1445,6 +1451,7 @@ function pauseTimeline() {
     playbackFrame = null;
   }
   updateSummaryPlayButton(false);
+  if (wasPlaying) updateTimelineViewUrl();
 }
 
 function animateRange(from, to, duration, done) {
@@ -2135,6 +2142,7 @@ async function show(items) {
   const ordered = [...actionFilteredItems].sort((a, b) => parseUtcDate(a.date) - parseUtcDate(b.date));
   if (!ordered.length) {
     setupTimeline([]);
+    updateTimelineViewUrl();
     return;
   }
 
@@ -2204,6 +2212,7 @@ async function show(items) {
   demoModeButton.disabled = false;
   timelineResetButton.disabled = false;
   timeline.hidden = false;
+  updateTimelineViewUrl();
   updateMapLegend();
   void hydrateMapIcons(markerEntries, currentRender).catch(error => console.error('地図アイコンを読み込めませんでした:', error));
   if (!demoCanvas) highlightTimelinePlayButtons();
@@ -2277,6 +2286,7 @@ range.addEventListener('change', () => {
     demoLastTimeUpdateAt = -Infinity;
   }
   updateHighlight();
+  updateTimelineViewUrl();
 });
 timelineResetButton.addEventListener('click', () => {
   if (demoCanvas) {
@@ -2288,6 +2298,7 @@ timelineResetButton.addEventListener('click', () => {
   }
   range.value = range.min;
   updateHighlight();
+  updateTimelineViewUrl();
 });
 timelinePlayButtons.forEach((button) => {
   button.addEventListener('click', () => {
@@ -2308,6 +2319,8 @@ timelineToggle.addEventListener('click', () => {
   timelineToggle.setAttribute('aria-expanded', String(expanded));
   timelineToggle.textContent = expanded ? '閉じる' : '操作';
   timelineDetails.hidden = !expanded;
+  if (expanded) timelineRangeRow.prepend(timelineRangeControl);
+  else timelineSummaryRange.append(timelineRangeControl);
 });
 timelineStep.addEventListener('change', () => {
   const demoWasPlaying = Boolean(demoCanvas && !demoPaused);
@@ -2338,6 +2351,7 @@ timelineStep.addEventListener('change', () => {
     setupDemoRuler();
   }
   updateHighlight();
+  updateTimelineViewUrl();
   if (timelineWasPlaying) playTimeline();
 });
 function formatInputDate(date) {
@@ -2502,6 +2516,11 @@ function startInitialLoadWhenReady() {
   updatePrefectureSelection();
   load();
 }
+
+updateMapPositionUrl(new URL(mapPageUrl));
+map.on('moveend', () => {
+  if (!demoCanvas) updateMapPositionUrl(new URL(window.location.href));
+});
 
 if (guide && !guide.hasSeen()) guide.open({mode: 'automatic', focusTarget: map.getCanvas()});
 

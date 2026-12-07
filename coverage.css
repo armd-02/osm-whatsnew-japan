@@ -7,8 +7,8 @@ html,
 
 
 .coverage-page {
-  display: grid;
-  grid-template-rows: auto 1fr
+  display: flex;
+  flex-direction: column
 }
 
 
@@ -19,6 +19,7 @@ html,
 
 .coverage-page main {
   position: relative;
+  flex: 1;
   min-height: 0
 }
 

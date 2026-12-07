@@ -8,103 +8,6 @@
 }
 
 
-.index-intro {
-  position: relative;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  min-height: 48px;
-  padding: 7px 52px 7px 18px;
-  border-bottom: 1px solid #dbe7e2;
-  background: linear-gradient(90deg, #edf8f3, #f8fbfa);
-  text-align: center
-}
-
-
-.index-intro[hidden] { display: none }
-
-
-.index-intro>button {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  display: grid;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid #bad2c8;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .72);
-  color: #315c4f;
-  font-size: 20px;
-  line-height: 1;
-  transform: translateY(-50%);
-  cursor: pointer
-}
-
-
-.index-intro>button:hover { background: #fff }
-
-
-.index-intro h2,
-.index-intro p {
-  margin: 0
-}
-
-
-.index-intro h2 {
-  flex: 0 0 auto;
-  color: #12634f;
-  font-size: 17px;
-  line-height: 1.35
-}
-
-
-.index-intro p {
-  color: #536860;
-  font-size: 11px;
-  line-height: 1.4;
-  text-align: left
-}
-
-
-.index-intro p span {
-  display: block
-}
-
-
-@media(max-width:700px) {
-  .index-intro {
-    display: block;
-    min-height: 0;
-    padding: 6px 42px 6px 10px
-  }
-
-  .index-intro h2 { font-size: 14px }
-
-  .index-intro p {
-    margin-top: 1px;
-    font-size: 10px;
-    line-height: 1.3;
-    text-align: center
-  }
-
-  .index-intro p span { display: inline }
-
-  .index-intro p span+span::before { content: ' ' }
-
-  .index-intro>button {
-    right: 8px;
-    width: 27px;
-    height: 27px;
-    font-size: 18px
-  }
-}
-
-
 .index-page main {
   --list-width: 430px;
   --list-height: 38%;
@@ -860,47 +763,25 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 4px 10px;
   min-height: 32px;
   color: #40564e;
   white-space: nowrap
 }
 
 
-.index-page #timeline-summary-datetime,
-.index-page #timeline-summary-count {
-  display: inline-flex;
-  align-items: center;
-  min-height: 30px;
-  line-height: 1.2;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums
-}
-
-
-.index-page #timeline-summary-datetime {
-  font-size: 16px;
-  text-align: center;
-  white-space: normal
-}
-
-
-.index-page .timeline-summary-time-row {
+.index-page .timeline-summary-progress {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
   order: 2;
   flex: 0 0 100%;
   gap: 10px
 }
 
 
-.index-page .timeline-summary-time-row #timeline-summary-count {
-  align-self: center;
-  height: 30px;
-  margin: 0;
-  line-height: normal
+.index-page #timeline-summary-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums
 }
 
 
@@ -990,6 +871,17 @@
 }
 
 
+.index-page .timeline-summary-range {
+  display: flex;
+  flex: 1 0 80px
+}
+
+
+.index-page .timeline-summary-range:empty {
+  display: none
+}
+
+
 .index-page .timeline-range-control {
   --timeline-range-progress: 0;
   position: relative;
@@ -1026,7 +918,7 @@
 }
 
 
-.index-page .timeline-range-row #time-range {
+.index-page .timeline-range-control #time-range {
   position: relative;
   z-index: 1;
   width: 100%;
@@ -1038,13 +930,19 @@
 }
 
 
-.index-page .timeline-range-row #time-range::-webkit-slider-runnable-track {
+.index-page .timeline-summary-range .timeline-range-control,
+.index-page .timeline-summary-range #time-range {
+  height: 24px
+}
+
+
+.index-page .timeline-range-control #time-range::-webkit-slider-runnable-track {
   height: 6px;
   background: transparent
 }
 
 
-.index-page .timeline-range-row #time-range::-webkit-slider-thumb {
+.index-page .timeline-range-control #time-range::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   margin-top: -5px;
@@ -1055,15 +953,15 @@
 }
 
 
-.index-page .timeline-range-row #time-range::-moz-range-track,
-.index-page .timeline-range-row #time-range::-moz-range-progress {
+.index-page .timeline-range-control #time-range::-moz-range-track,
+.index-page .timeline-range-control #time-range::-moz-range-progress {
   height: 6px;
   border: 0;
   background: transparent
 }
 
 
-.index-page .timeline-range-row #time-range::-moz-range-thumb {
+.index-page .timeline-range-control #time-range::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border: 0;
@@ -1072,7 +970,7 @@
 }
 
 
-.index-page .timeline-range-row #time-range:focus-visible {
+.index-page .timeline-range-control #time-range:focus-visible {
   outline: 2px solid #0b654f;
   outline-offset: 2px;
   border-radius: 999px
@@ -1605,7 +1503,7 @@
 
 
   .index-page .timeline-summary {
-    gap: 7px;
+    gap: 4px 7px;
     font-size: 12px
   }
 

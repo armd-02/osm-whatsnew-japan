@@ -1,4 +1,19 @@
 (() => {
+  const intro = document.querySelector('.site-intro[data-intro-storage-key]');
+  if (!intro) return;
+
+  const storageKey = intro.dataset.introStorageKey;
+  try {
+    if (sessionStorage.getItem(storageKey) === '1') intro.hidden = true;
+  } catch { /* Session storage is optional. */ }
+
+  intro.querySelector('.site-intro-close').addEventListener('click', () => {
+    intro.hidden = true;
+    try { sessionStorage.setItem(storageKey, '1'); } catch { /* Session storage is optional. */ }
+  });
+})();
+
+(() => {
   const trigger = document.querySelector('#map-guide-open');
   if (!trigger) return;
 

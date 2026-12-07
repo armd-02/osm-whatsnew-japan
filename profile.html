@@ -32,7 +32,7 @@
   <meta name="twitter:description" content="直近1年間の対象地物から、マッパーの活動、継続レベル、バッジを表示します。">
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="style.css?v=20261025-2">
+  <link rel="stylesheet" href="style.css?v=20261208-1">
   <link rel="stylesheet" href="profile.css?v=20260906-1">
 </head>
 <body class="profile-page">
@@ -47,9 +47,12 @@
     </nav>
   </header>
 
+  <section class="site-intro" aria-labelledby="site-intro-title" data-intro-storage-key="osm-profile-intro-closed">
+    <h2 id="site-intro-title">マッパーの活動を見る</h2>
+    <p><span>地図を編集する人（マッパー）が、どの地域でどんな場所を追加・修正しているか見られます。</span><span>あなたも、身近な場所の追加・修正から始められます。 <a href="https://learnosm.org/ja/beginner/" target="_blank" rel="noopener noreferrer">はじめての地図編集（日本語ガイド）<span class="visually-hidden">（新しいタブで開く）</span></a></span></p>
+    <button class="site-intro-close" type="button" aria-label="案内を閉じる" title="案内を閉じる">×</button>
+  </section>
   <main class="wide-page-main">
-    <p class="page-view-guide">地図を編集する人（マッパー）が、どの地域でどんな場所を追加・修正しているか見られます。</p>
-    <p class="page-participate">あなたも、身近な場所の追加・修正から始められます。 <a href="https://learnosm.org/ja/beginner/" target="_blank" rel="noopener noreferrer">はじめての地図編集（日本語ガイド）<span class="visually-hidden">（新しいタブで開く）</span></a></p>
     <p id="profile-status" class="profile-status" role="status" aria-live="polite">地図または分析画面のマッパー名からプロフィールを開いてください。</p>
 
     <section id="profile-directory" class="profile-directory" hidden>
@@ -69,6 +72,11 @@
         <div class="profile-section-heading section-heading"><div><h3 id="profile-directory-title"></h3></div><span id="profile-directory-count"></span></div>
         <p id="profile-directory-status" class="profile-directory-result-status"></p>
         <ol id="profile-directory-list" class="item-grid mapper-list"></ol>
+      </section>
+      <section id="profile-recent-badges" class="map-followup-content content-panel" aria-labelledby="profile-recent-badge-title" hidden>
+        <div class="profile-section-heading section-heading"><h3 id="profile-recent-badge-title">最近バッジを獲得したマッパー</h3></div>
+        <p id="profile-recent-badge-status" class="profile-directory-result-status" role="status">読み込んでいます…</p>
+        <ul id="profile-recent-badge-list" class="item-grid mapper-list profile-badge-mapper-list"></ul>
       </section>
     </section>
 
@@ -104,8 +112,8 @@
   </dialog>
   <script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
   <script src="modal.js?v=20260814-7"></script>
-  <script src="help.js?v=20261025-2"></script>
+  <script src="help.js?v=20261208-1"></script>
   <script src="map-view.js?v=20260811-1"></script>
-  <script src="profile.js?v=20260919-1"></script>
+  <script src="profile.js?v=20261208-1"></script>
 </body>
 </html>
