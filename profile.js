@@ -2,6 +2,9 @@
 
 const numberFormat = new Intl.NumberFormat('ja-JP');
 const dateFormat = new Intl.DateTimeFormat('ja-JP', {year: 'numeric', month: 'short', day: 'numeric'});
+const activityDateFormat = new Intl.DateTimeFormat('ja-JP', {
+  year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Tokyo',
+});
 const yearMonthFormat = new Intl.DateTimeFormat('ja-JP', {
   year: 'numeric', month: 'long', timeZone: 'Asia/Tokyo',
 });
@@ -587,6 +590,14 @@ function mapperListItem(row, index, showBreakdown = true) {
   copy.append(element('strong', '', row.name || '不明'));
   if (showBreakdown) {
     copy.append(element('small', '', `新規 ${numberFormat.format(row.creates)}件・更新 ${numberFormat.format(row.modifies)}件`));
+    const lastActivity = parseUtc(row.lastActivityAt);
+    if (Number.isFinite(lastActivity.getTime())) {
+      const date = element('time', '', activityDateFormat.format(lastActivity));
+      date.dateTime = lastActivity.toISOString();
+      const activity = element('small', '', '最終活動日 ');
+      activity.append(date);
+      copy.append(activity);
+    }
   }
   link.append(rank, avatar, copy, element('b', '', `${numberFormat.format(row.total)}件`));
   item.append(link);
