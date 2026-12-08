@@ -956,18 +956,38 @@ function rememberSnapshot(data) {
   } catch { /* Storage is optional. */ }
 }
 
+function renderProfileName(name) {
+  document.title = `${name}｜マッパープロフィール｜OSM What’s New Japan`;
+  document.querySelector('#profile-name').textContent = name;
+  document.querySelector('#osm-profile-link').href =
+    `https://www.openstreetmap.org/user/${encodeURIComponent(name)}`;
+  const avatar = document.querySelector('#profile-avatar');
+  if (!avatar.style.backgroundImage) avatar.textContent = name.slice(0, 1).toUpperCase();
+}
+
+async function refreshProfileName(uid) {
+  try {
+    const response = await fetch(`https://api.openstreetmap.org/api/0.6/user/${uid}.json`);
+    if (!response.ok) return;
+    const data = await response.json();
+    const name = data.user?.display_name;
+    if (typeof name === 'string' && name.trim()) renderProfileName(name);
+  } catch (error) {
+    console.warn('OpenStreetMapの表示名を取得できませんでした。', error);
+  }
+}
+
 function renderProfile(data) {
   const profile = data.profile;
   const previousKeys = previousBadgeKeys(profile.editor_uid);
   newlyEarnedBadgeKeys = previousKeys === null
     ? new Set()
     : new Set(data.badges.map(badge => badge.badgeKey).filter(key => !previousKeys.has(key)));
-  document.title = `${profile.editor_name}｜マッパープロフィール｜OSM What’s New Japan`;
-  document.querySelector('#profile-name').textContent = profile.editor_name;
+  renderProfileName(profile.editor_name);
   const avatar = document.querySelector('#profile-avatar');
   const fallbackAvatar = () => {
     avatar.style.removeProperty('background-image');
-    avatar.textContent = profile.editor_name.slice(0, 1).toUpperCase();
+    avatar.textContent = document.querySelector('#profile-name').textContent.slice(0, 1).toUpperCase();
   };
   fallbackAvatar();
   if (profile.avatar_url) {
@@ -982,8 +1002,6 @@ function renderProfile(data) {
   }
   const activityStart = profile.first_activity_at || profile.period_start;
   document.querySelector('#profile-period').textContent = `集計期間：${formatDate(activityStart)}〜${formatDate(profile.period_end)}`;
-  const osmLink = document.querySelector('#osm-profile-link');
-  osmLink.href = `https://www.openstreetmap.org/user/${encodeURIComponent(profile.editor_name)}`;
   document.querySelector('#profile-category-count').textContent = `${numberFormat.format(profile.category_count)}種類`;
   document.querySelector('#profile-region-count').textContent = `${numberFormat.format(profile.prefecture_count)}地域`;
   renderSummary(profile);
@@ -1018,6 +1036,7 @@ async function loadProfile(uid) {
     return;
   }
   renderProfile(data);
+  void refreshProfileName(uid);
   statusElement.hidden = true;
   contentElement.hidden = false;
   if (newlyEarnedBadgeKeys.size) window.setTimeout(playNewBadgeEffect, 150);
