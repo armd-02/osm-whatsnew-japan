@@ -66,7 +66,10 @@
         <div id="profile-mapper-search-results" class="profile-mapper-search-results" role="listbox" aria-label="マッパー候補" aria-live="polite" hidden></div>
       </section>
       <section id="profile-recent-badges" class="map-followup-content content-panel" aria-labelledby="profile-recent-badge-title">
-        <div class="profile-section-heading section-heading"><h3 id="profile-recent-badge-title">最近バッジを獲得したマッパー</h3></div>
+        <div class="profile-section-heading section-heading">
+          <h3 id="profile-recent-badge-title">最近バッジを獲得したマッパー</h3>
+          <button id="profile-recent-badge-guide-open" class="app-modal-trigger" type="button" aria-haspopup="dialog" aria-controls="profile-badge-guide" aria-label="バッジ条件を表示" title="バッジ条件を表示">❓</button>
+        </div>
         <p id="profile-recent-badge-status" class="profile-directory-result-status" role="status">読み込んでいます…</p>
         <ul id="profile-recent-badge-list" class="item-grid mapper-list profile-badge-mapper-list"></ul>
       </section>
@@ -116,6 +119,6 @@
   <script src="modal.js?v=20260814-7"></script>
   <script src="help.js?v=20261208-1"></script>
   <script src="map-view.js?v=20260811-1"></script>
-  <script src="profile.js?v=20261208-7"></script>
+  <script src="profile.js?v=20261208-8"></script>
 </body>
 </html>

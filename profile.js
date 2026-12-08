@@ -16,6 +16,9 @@ let activityMap = null;
 let prefectureGeoJsonPromise = null;
 let newlyEarnedBadgeKeys = new Set();
 let badgeEffectPlaying = false;
+let recentBadgeMapperUid;
+let directoryBadgeGuideLoaded = false;
+let directoryBadgeGuideLoading = false;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -451,7 +454,7 @@ async function openBadgeMappers(badge, trigger) {
 }
 
 setupProfileGuideDialog('#profile-level-guide-open', levelGuideDialog);
-setupProfileGuideDialog('#profile-badge-guide-open', '#profile-badge-guide');
+setupProfileGuideDialog('#profile-badge-guide-open, #profile-recent-badge-guide-open', '#profile-badge-guide');
 setupProfileGuideDialog('#profile-next-badge-guide-open', nextBadgeGuideDialog);
 
 function renderBars(selector, rows, label) {
@@ -828,6 +831,7 @@ async function loadRecentBadgeMappers() {
     const response = await fetch(`${apiUrl}?${query}`);
     const data = await response.json();
     if (!response.ok || !Array.isArray(data.mappers)) throw new Error('Invalid badge mapper response.');
+    recentBadgeMapperUid = data.mappers[0]?.uid;
     list.replaceChildren(...data.mappers.map(row => badgeMapperListItem(row, true)));
     status.textContent = data.mappers.length
       ? '直近7日間の獲得者を新しい順に最大12人表示しています。'
@@ -838,6 +842,28 @@ async function loadRecentBadgeMappers() {
   }
 }
 
+async function loadDirectoryBadgeGuide() {
+  if (directoryBadgeGuideLoaded || directoryBadgeGuideLoading) return;
+  directoryBadgeGuideLoading = true;
+  const list = document.querySelector('#profile-badge-guide-list');
+  const status = element('p', 'profile-empty', 'バッジの獲得条件を読み込んでいます…');
+  status.setAttribute('role', 'status');
+  list.replaceChildren(status);
+  try {
+    const uid = recentBadgeMapperUid || (await fetchDirectoryMappers(''))[0]?.uid;
+    if (!uid) throw new Error('No mapper profile available.');
+    const data = await fetchProfileData(uid);
+    if (!data.badgeDefinitions?.length) throw new Error('No badge definitions available.');
+    renderBadgeGuide(data.badgeDefinitions, []);
+    directoryBadgeGuideLoaded = true;
+  } catch (error) {
+    status.textContent = 'バッジの獲得条件を読み込めませんでした。';
+    console.error('バッジの獲得条件の取得に失敗しました:', error);
+  } finally {
+    directoryBadgeGuideLoading = false;
+  }
+}
+
 async function initializeDirectory() {
   const directory = document.querySelector('#profile-directory');
   directory.hidden = false;
@@ -845,6 +871,7 @@ async function initializeDirectory() {
     document.querySelector('#profile-recent-badges').scrollIntoView();
   }
   statusElement.hidden = true;
+  document.querySelector('#profile-recent-badge-guide-open').addEventListener('click', loadDirectoryBadgeGuide);
   void loadRecentBadgeMappers();
   initializeMapperSearch();
   initializeDirectoryRegionSelect();
@@ -973,14 +1000,19 @@ function renderProfile(data) {
   rememberSnapshot(data);
 }
 
-async function loadProfile(uid) {
-  statusElement.hidden = false;
-  statusElement.textContent = 'プロフィールを読み込んでいます…';
-  contentElement.hidden = true;
+async function fetchProfileData(uid) {
   const query = new URLSearchParams({mode: 'profile', editor_uid: uid});
   const response = await fetch(`${apiUrl}?${query}`);
   const data = await response.json();
   if (!response.ok || data.error) throw new Error(data.error || `API: HTTP ${response.status}`);
+  return data;
+}
+
+async function loadProfile(uid) {
+  statusElement.hidden = false;
+  statusElement.textContent = 'プロフィールを読み込んでいます…';
+  contentElement.hidden = true;
+  const data = await fetchProfileData(uid);
   if (!data.profile) {
     statusElement.textContent = '直近1年間に対象となる活動が見つかりませんでした。';
     return;
