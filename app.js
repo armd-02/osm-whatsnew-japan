@@ -84,7 +84,10 @@ const timelineStep = document.querySelector('#timeline-step');
 const mapMarkerLegend = document.querySelector('#map-marker-legend');
 const poiActionFilterSelect = document.querySelector('#poi-action-filter');
 const days = document.querySelector('#days');
-if ([...days.options].some(option => option.value === requestedDaysValue)) days.value = requestedDaysValue;
+const nationwideDefaultDays = days.value;
+const prefectureDefaultDays = '7';
+const hasRequestedDays = [...days.options].some(option => option.value === requestedDaysValue);
+if (hasRequestedDays) days.value = requestedDaysValue;
 const dateFrom = document.querySelector('#date-from');
 const dateTo = document.querySelector('#date-to');
 const regionPicker = document.querySelector('#region-picker');
@@ -1270,7 +1273,13 @@ async function initializePrefectureLayers() {
   prefectureFeatures = geojson.features || [];
   if (requestedPrefectureCode) {
     const requestedFeature = prefectureFeatures.find(feature => prefectureCode(feature) === requestedPrefectureCode);
-    if (requestedFeature) selectedPrefecture = prefectureName(requestedFeature);
+    if (requestedFeature) {
+      selectedPrefecture = prefectureName(requestedFeature);
+      if (!hasRequestedDays && !hasRequestedDates) {
+        days.value = prefectureDefaultDays;
+        applyPresetDates();
+      }
+    }
   }
   if (!map.isStyleLoaded()) await new Promise(resolve => map.once('load', resolve));
   ensureMainPrefectureLayers();
@@ -1328,6 +1337,11 @@ function populateRegionPicker() {
 function selectRegion(name) {
   closePrefectureFilter();
   if (selectedPrefecture === name) return;
+  if (Boolean(selectedPrefecture) !== Boolean(name)) {
+    days.value = name ? prefectureDefaultDays : nationwideDefaultDays;
+    applyPresetDates();
+  }
+  clearTimeout(dateReloadTimer);
   selectedPrefecture = name;
   updatePrefectureSelection();
   const feature = selectedPrefectureFeature();
@@ -2425,9 +2439,10 @@ dateTo.addEventListener('change', () => {
   if (dateFrom.value > dateTo.value) dateFrom.value = dateTo.value;
   scheduleDateReload();
 });
-if (validDateParameter(requestedDateFrom)
+const hasRequestedDates = validDateParameter(requestedDateFrom)
   && validDateParameter(requestedDateTo)
-  && requestedDateFrom <= requestedDateTo) {
+  && requestedDateFrom <= requestedDateTo;
+if (hasRequestedDates) {
   dateFrom.value = requestedDateFrom;
   dateTo.value = requestedDateTo;
   dateFrom.max = dateTo.value;
