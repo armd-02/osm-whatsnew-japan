@@ -781,6 +781,23 @@
 }
 
 
+.index-page .timeline-summary-playback {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 10px
+}
+
+@media (max-width: 700px) {
+  .index-page .timeline-summary-progress {
+    row-gap: 6px
+  }
+
+  .index-page .timeline-summary-playback {
+    flex-basis: 100%
+  }
+}
+
 .index-page #timeline-summary-count {
   font-weight: 700;
   font-variant-numeric: tabular-nums
