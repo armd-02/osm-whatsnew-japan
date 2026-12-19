@@ -775,7 +775,8 @@
   align-items: center;
   order: 2;
   flex: 0 0 100%;
-  gap: 10px
+  flex-wrap: wrap;
+  gap: 4px 10px
 }
 
 
@@ -830,38 +831,100 @@
 }
 
 
-.index-page #prefecture-filter-reset {
-  pointer-events: auto
+.index-page #prefecture-filter-toggle[hidden] {
+  display: none;
 }
 
+.index-page #region-picker-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  font: inherit;
+}
 
-.index-page #prefecture-filter-reset span {
-  display: inline;
+.index-page #region-picker-open span {
   margin: 0;
   color: inherit;
   font-size: inherit;
-  line-height: inherit
 }
 
-
-.index-page #prefecture-filter-reset[hidden] {
-  display: none
+.index-page #region-picker {
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 24px));
+  max-height: 80dvh;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #a6bfb5;
+  border-radius: 14px;
+  background: #fff;
+  color: #173e34;
 }
 
+.index-page #region-picker::backdrop {
+  background: rgb(16 44 36 / 45%);
+}
 
-.index-page #prefecture-filter-reset:hover,
+.index-page .region-picker-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid #dbe7e2;
+  background: #fff;
+}
+
+.index-page .region-picker-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.index-page .region-picker-options {
+  padding: 12px;
+}
+
+.index-page .region-picker-options h3 {
+  margin: 12px 0 6px;
+  font-size: .875rem;
+}
+
+.index-page .region-picker-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.index-page .region-picker-buttons button {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #a6bfb5;
+  border-radius: 7px;
+  background: #fff;
+  color: #0b654f;
+  font: inherit;
+  cursor: pointer;
+}
+
+.index-page .region-picker-buttons button[aria-pressed="true"],
 .index-page .timeline-region-button[aria-expanded="true"] {
   border-color: #0b654f;
   background: #0b654f;
-  color: #fff
+  color: #fff;
 }
 
-
-.index-page #prefecture-filter-reset:focus-visible {
-  outline: 2px solid #f0a020;
-  outline-offset: 2px
+@media (max-width: 600px) {
+  .index-page #region-picker {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: 14px 14px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
-
 
 .index-page .timeline input {
   display: block;

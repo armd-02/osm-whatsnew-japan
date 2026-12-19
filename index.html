@@ -37,7 +37,7 @@
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css?v=20261208-1">
-  <link rel="stylesheet" href="index.css?v=20261208-4">
+  <link rel="stylesheet" href="index.css?v=20261220-1">
 </head>
 
 <body class="index-page">
@@ -65,8 +65,7 @@
       <div id="map"></div>
       <section id="prefecture-filter" class="prefecture-filter" aria-label="都道府県で絞り込み" hidden></section>
       <div class="map-action-buttons">
-        <button id="prefecture-filter-reset" class="timeline-action-button timeline-region-button map-region-button" type="button" hidden disabled aria-label="全国へ" title="全国へ"><span>全国へ</span></button>
-        <button id="prefecture-filter-toggle" class="timeline-action-button timeline-region-button map-region-button" type="button" aria-expanded="false" aria-controls="prefecture-filter">地域選択</button>
+        <button id="prefecture-filter-toggle" class="timeline-action-button timeline-region-button map-region-button" type="button" aria-expanded="false" aria-controls="prefecture-filter" hidden>地図から選ぶのをやめる</button>
         <button id="demo-mode" class="timeline-action-button timeline-region-button map-region-button" type="button" disabled aria-pressed="false" title="取得した地物を星空のように表示">デモ</button>
       </div>
       <section id="demo-timescale" class="demo-timescale" hidden aria-label="星空モードのタイムスケール">
@@ -85,7 +84,7 @@
       <div class="map-top-left-overlays">
       <section id="timeline" class="timeline map-overlay-panel" hidden aria-label="更新時刻を選択">
         <div class="timeline-summary">
-          <h2 id="timeline-map-title" class="region-summary-title">新着情報(全国)</h2>
+          <h2 class="region-summary-title">新着情報</h2>
           <div class="timeline-summary-actions">
             <button id="timeline-summary-play" class="timeline-action-button timeline-play-button" type="button" aria-label="タイムラインを再生" title="再生"></button>
             <button id="timeline-toggle" class="timeline-action-button" type="button" aria-expanded="false" aria-controls="timeline-details">操作</button>
@@ -96,6 +95,7 @@
           </div>
           <div class="timeline-summary-progress">
             <span id="timeline-summary-datetime" class="visually-hidden">—</span>
+            <button id="region-picker-open" class="timeline-action-button" type="button" aria-haspopup="dialog" aria-controls="region-picker" disabled><span>表示地域</span> <strong id="region-picker-current">全国</strong><span aria-hidden="true">▾</span></button>
             <span id="timeline-summary-count">累積0件</span>
             <div class="timeline-summary-range">
               <div class="timeline-range-control">
@@ -168,11 +168,23 @@
       <ol id="list"></ol>
     </aside>
   </main>
+  <dialog id="region-picker" aria-labelledby="region-picker-title">
+    <div class="region-picker-header">
+      <h2 id="region-picker-title">表示地域を選ぶ</h2>
+      <form method="dialog"><button class="timeline-action-button" autofocus>閉じる</button></form>
+    </div>
+    <div id="region-picker-options" class="region-picker-options">
+      <div class="region-picker-buttons">
+        <button type="button" data-region="" aria-pressed="true">全国</button>
+        <button id="region-picker-map" type="button">地図から選ぶ</button>
+      </div>
+    </div>
+  </dialog>
   <script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
   <script src="modal.js?v=20260814-7"></script>
   <script src="help.js?v=20261208-1"></script>
   <script src="map-view.js?v=20260811-1"></script>
-  <script src="app.js?v=20261208-4"></script>
+  <script src="app.js?v=20261220-1"></script>
 </body>
 
 </html>

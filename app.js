@@ -70,7 +70,6 @@ const timelineRangeControl = document.querySelector('.timeline-range-control');
 const timelineSummaryRange = document.querySelector('.timeline-summary-range');
 const timelineRangeRow = document.querySelector('.timeline-range-row');
 const timelineResetButton = document.querySelector('#timeline-reset');
-const timelineMapTitle = document.querySelector('#timeline-map-title');
 const timelineSummaryDatetime = document.querySelector('#timeline-summary-datetime');
 const timelineSummaryCount = document.querySelector('#timeline-summary-count');
 const timelineDetails = document.querySelector('#timeline-details');
@@ -88,7 +87,11 @@ const days = document.querySelector('#days');
 if ([...days.options].some(option => option.value === requestedDaysValue)) days.value = requestedDaysValue;
 const dateFrom = document.querySelector('#date-from');
 const dateTo = document.querySelector('#date-to');
-const prefectureFilterReset = document.querySelector('#prefecture-filter-reset');
+const regionPicker = document.querySelector('#region-picker');
+const regionPickerOpen = document.querySelector('#region-picker-open');
+const regionPickerCurrent = document.querySelector('#region-picker-current');
+const regionPickerOptions = document.querySelector('#region-picker-options');
+const regionPickerMap = document.querySelector('#region-picker-map');
 const shareButton = document.querySelector('#share-view');
 const downloadButton = document.querySelector('#download-data');
 const downloadCsvButton = document.querySelector('#download-csv');
@@ -752,7 +755,7 @@ async function startDemoMode() {
 function setPrefectureFilterExpanded(expanded) {
   if (expanded) pauseTimeline();
   prefectureFilterToggle.setAttribute('aria-expanded', String(expanded));
-  prefectureFilterToggle.textContent = expanded ? '全国へ' : '地域選択';
+  prefectureFilterToggle.hidden = !expanded;
   prefectureFilter.hidden = !expanded;
   document.body.classList.toggle('is-prefecture-selecting', expanded);
   setPrefectureSelectionMode(expanded);
@@ -777,7 +780,6 @@ const prefectureName = feature => String(feature?.properties?.['name:ja'] || fea
 const prefectureCode = feature => String(feature?.properties?.['ISO3166-2'] || '').toUpperCase();
 
 function updateTimelineSummary() {
-  timelineMapTitle.textContent = `新着情報(${selectedPrefecture || '全国'})`;
   if (!markerEntries.length) {
     timelineSummaryDatetime.textContent = '—';
     timelineSummaryDatetime.removeAttribute('title');
@@ -1133,9 +1135,7 @@ function setPrefectureSelectionMode(enabled) {
 }
 
 function updatePrefectureSelection() {
-  prefectureFilterReset.disabled = !selectedPrefecture;
-  prefectureFilterReset.hidden = !selectedPrefecture;
-  prefectureFilterToggle.hidden = Boolean(selectedPrefecture);
+  regionPickerCurrent.textContent = selectedPrefecture || '全国';
   updateTimelineSummary();
   ensureMainPrefectureLayers();
   if (map.getLayer(PREFECTURE_SELECT_SELECTED_LAYER)) {
@@ -1285,13 +1285,7 @@ async function initializePrefectureLayers() {
     selectionPending = true;
     // Keep the POI layers hidden until every listener for this click has run.
     setTimeout(() => {
-      selectedPrefecture = name;
-      updatePrefectureSelection();
-      closePrefectureFilter();
-      const box = prefectureBounds(selectedPrefectureFeature());
-      map.fitBounds([[box[0], box[1]], [box[2], box[3]]], {padding: 42, duration: 350, maxZoom: 9});
-      resetSharedTimelineTime();
-      load();
+      selectRegion(name);
       selectionPending = false;
     }, 0);
   });
@@ -1301,7 +1295,48 @@ async function initializePrefectureLayers() {
   map.on('mouseleave', PREFECTURE_SELECT_FILL_LAYER, () => {
     map.getCanvas().style.cursor = '';
   });
+  populateRegionPicker();
   updatePrefectureSelection();
+}
+
+function populateRegionPicker() {
+  const groups = [[7, '北海道・東北'], [14, '関東'], [23, '中部'], [30, '近畿'], [35, '中国'], [39, '四国'], [47, '九州・沖縄']];
+  const features = [...prefectureFeatures].sort((a, b) => prefectureCode(a).localeCompare(prefectureCode(b)));
+  let firstCode = 1;
+  for (const [lastCode, label] of groups) {
+    const section = document.createElement('section');
+    const heading = document.createElement('h3');
+    heading.textContent = label;
+    const buttons = document.createElement('div');
+    buttons.className = 'region-picker-buttons';
+    for (const feature of features) {
+      const code = Number(prefectureCode(feature).slice(3));
+      if (code < firstCode || code > lastCode) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = prefectureName(feature);
+      button.dataset.region = button.textContent;
+      buttons.append(button);
+    }
+    section.append(heading, buttons);
+    regionPickerOptions.append(section);
+    firstCode = lastCode + 1;
+  }
+  regionPickerOpen.disabled = !features.length;
+}
+
+function selectRegion(name) {
+  closePrefectureFilter();
+  if (selectedPrefecture === name) return;
+  selectedPrefecture = name;
+  updatePrefectureSelection();
+  const feature = selectedPrefectureFeature();
+  if (feature) {
+    const [west, south, east, north] = prefectureBounds(feature);
+    map.fitBounds([[west, south], [east, north]], {padding: 42, duration: 350, maxZoom: 9});
+  }
+  resetSharedTimelineTime();
+  load();
 }
 
 async function loadAllPois(daysValue, fromValue, toValue, prefectureValue = '', signal) {
@@ -2400,12 +2435,23 @@ if (validDateParameter(requestedDateFrom)
   applyPresetDates();
 }
 
-prefectureFilterReset.addEventListener('click', () => {
-  selectedPrefecture = '';
-  updatePrefectureSelection();
+regionPickerOpen.addEventListener('click', () => {
   closePrefectureFilter();
-  resetSharedTimelineTime();
-  load();
+  for (const button of regionPickerOptions.querySelectorAll('[data-region]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.region === selectedPrefecture));
+  }
+  regionPicker.showModal();
+});
+regionPickerOptions.addEventListener('click', event => {
+  const button = event.target.closest('[data-region]');
+  if (!button) return;
+  regionPicker.close();
+  selectRegion(button.dataset.region);
+});
+regionPickerMap.addEventListener('click', () => {
+  regionPicker.close();
+  setPrefectureFilterExpanded(true);
+  map.getCanvas().focus({preventScroll: true});
 });
 
 poiTypeSelect.addEventListener('change', async () => {
