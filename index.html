@@ -37,7 +37,7 @@
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css?v=20261208-1">
-  <link rel="stylesheet" href="index.css?v=20261220-1">
+  <link rel="stylesheet" href="index.css?v=20261220-3">
 </head>
 
 <body class="index-page">
@@ -96,6 +96,17 @@
           <div class="timeline-summary-progress">
             <span id="timeline-summary-datetime" class="visually-hidden">—</span>
             <button id="region-picker-open" class="timeline-action-button" type="button" aria-haspopup="dialog" aria-controls="region-picker" disabled><span>表示地域</span> <strong id="region-picker-current">全国</strong><span aria-hidden="true">▾</span></button>
+            <label class="timeline-period-label"><span>期間</span>
+              <select id="days" class="form-select form-select-compact">
+                <option value="1">1日</option>
+                <option value="2" selected>2日</option>
+                <option value="7">1週間</option>
+                <option value="14">2週間</option>
+                <option value="30">1ヵ月</option>
+                <option value="183">半年</option>
+                <option value="365">1年</option>
+              </select>
+            </label>
             <span id="timeline-summary-count">累積0件</span>
             <div class="timeline-summary-range">
               <div class="timeline-range-control">
@@ -106,17 +117,6 @@
         </div>
         <div id="timeline-details" class="timeline-details" hidden>
         <div class="timeline-dates">
-          <label class="timeline-period-label"><span>期間</span>
-            <select id="days" class="form-select form-select-compact">
-              <option value="1">1日</option>
-              <option value="2" selected>2日</option>
-              <option value="7">1週間</option>
-              <option value="14">2週間</option>
-              <option value="30">1ヵ月</option>
-              <option value="183">半年</option>
-              <option value="365">1年</option>
-            </select>
-          </label>
           <label><input id="date-from" type="date" required aria-label="開始日"></label>
           <label><span>〜</span><input id="date-to" type="date" required aria-label="終了日"></label>
         </div>

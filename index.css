@@ -316,7 +316,8 @@
 }
 
 
-.index-page.is-demo-mode.is-demo-details-open .timeline-summary {
+.index-page.is-demo-mode.is-demo-details-open .timeline-summary > :not(.timeline-summary-progress),
+.index-page.is-demo-mode.is-demo-details-open .timeline-summary-progress > :not(.timeline-period-label) {
   display: none
 }
 
@@ -844,6 +845,12 @@
 }
 
 .index-page #region-picker-open span {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.index-page .timeline-period-label span {
   margin: 0;
   color: inherit;
   font-size: inherit;
