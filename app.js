@@ -1244,13 +1244,9 @@ function updatePoiTypeOptions(items) {
   poiTypeSelect.disabled = items.length === 0;
 }
 
-async function applyPrefectureFilter(fitMap = false) {
+async function applyPrefectureFilter({autoplay = false} = {}) {
   const feature = selectedPrefectureFeature();
   updatePrefectureSelection();
-  if (fitMap && feature) {
-    const box = prefectureBounds(feature);
-    map.fitBounds([[box[0], box[1]], [box[2], box[3]]], {padding: 42, duration: 350, maxZoom: 9});
-  }
   const areaItems = filterPoiItems(feature);
   const actionFilteredItems = selectedPoiAction === 'both'
     ? areaItems
@@ -1259,7 +1255,7 @@ async function applyPrefectureFilter(fitMap = false) {
   const typeFilteredItems = selectedPoiType
     ? actionFilteredItems.filter(item => poiTypeOptionKey(item) === selectedPoiType)
     : actionFilteredItems;
-  await show(typeFilteredItems);
+  await show(typeFilteredItems, {autoplay});
   if (!typeFilteredItems.length) {
     const area = selectedPrefecture || '全国';
     status.textContent = `${area}：選択期間のPOIは0件です。`;
@@ -1350,7 +1346,7 @@ function selectRegion(name) {
     map.fitBounds([[west, south], [east, north]], {padding: 42, duration: 350, maxZoom: 9});
   }
   resetSharedTimelineTime();
-  load();
+  load({autoplay: Boolean(feature)});
 }
 
 async function loadAllPois(daysValue, fromValue, toValue, prefectureValue = '', signal) {
@@ -1949,7 +1945,7 @@ function showOsmMenu(entry, syncList = true) {
     .addTo(map);
 }
 
-function setupTimeline(items) {
+function setupTimeline(items, {autoplay = false} = {}) {
   if (!items.length) {
     // Keep the summary and the 操作 button available so the period can be
     // changed even when the current selection has no POIs.
@@ -1967,9 +1963,9 @@ function setupTimeline(items) {
   const max = Number.isFinite(selectedMax) ? selectedMax : Math.ceil(Math.max(...times) / timeStep) * timeStep;
   const maximum = Math.max(min + timeStep, max);
   const restoredSharedTime = pendingSharedTime !== null;
-  const initialTime = restoredSharedTime
-    ? Math.min(maximum, Math.max(min, pendingSharedTime))
-    : maximum;
+  let initialTime = maximum;
+  if (autoplay) initialTime = min;
+  else if (restoredSharedTime) initialTime = Math.min(maximum, Math.max(min, pendingSharedTime));
   pendingSharedTime = null;
   highlightRadius = timeStep;
   range.min = String(min);
@@ -2178,7 +2174,7 @@ function waitForPoiSourceReady() {
   });
 }
 
-async function show(items) {
+async function show(items, {autoplay}) {
   const currentRender = ++renderVersion;
   clearMarkers({preserveDemo: Boolean(demoCanvas)});
   status.hidden = false;
@@ -2243,7 +2239,7 @@ async function show(items) {
 
   // Set the initial time filters before filling the source so an unfiltered
   // frame containing every POI can never be painted.
-  setupTimeline(ordered);
+  setupTimeline(ordered, {autoplay});
   status.textContent = `${markerEntries.length.toLocaleString('ja-JP')}件の地図表示を準備中…`;
   await waitForNextPaint();
   if (currentRender !== renderVersion) return;
@@ -2264,9 +2260,10 @@ async function show(items) {
   updateTimelineViewUrl();
   updateMapLegend();
   void hydrateMapIcons(markerEntries, currentRender).catch(error => console.error('地図アイコンを読み込めませんでした:', error));
-  if (!demoCanvas) highlightTimelinePlayButtons();
+  if (autoplay) playTimeline();
+  else if (!demoCanvas) highlightTimelinePlayButtons();
 }
-async function load() {
+async function load({autoplay = false} = {}) {
   const currentLoad = ++loadVersion;
   const preserveDemo = Boolean(demoCanvas);
   if (activeLoadController) activeLoadController.abort();
@@ -2300,7 +2297,7 @@ async function load() {
         if (controller.signal.aborted || currentLoad !== loadVersion) return;
       }
     }
-    await applyPrefectureFilter(false);
+    await applyPrefectureFilter({autoplay});
   } catch (error) {
     if (error.name === 'AbortError' || currentLoad !== loadVersion) return;
     timeline.hidden = true;
@@ -2474,7 +2471,7 @@ poiTypeSelect.addEventListener('change', async () => {
   selectedPoiType = poiTypeSelect.value;
   if (Number.isFinite(currentTime)) pendingSharedTime = currentTime;
   try {
-    await applyPrefectureFilter(false);
+    await applyPrefectureFilter();
     pauseTimeline();
   } catch (error) {
     status.hidden = false;
@@ -2493,7 +2490,7 @@ poiActionFilterSelect.addEventListener('change', async () => {
     seekDemoRuler(Number(range.min), true);
   }
   try {
-    await applyPrefectureFilter(false);
+    await applyPrefectureFilter();
     if (demoCanvas && markerEntries.length) {
       seekDemoRuler(Number(range.min), true);
       if (demoWasPlaying) {
