@@ -1097,9 +1097,9 @@
   display: none
 }
 
-.index-page #demo-mode {
-  flex: 0 0 auto;
-  padding: 0 8px;
+.index-page .timeline-summary-actions #demo-mode {
+  min-width: 0;
+  padding-inline: 7px;
   white-space: nowrap
 }
 

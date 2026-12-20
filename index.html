@@ -37,7 +37,7 @@
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css?v=20261208-1">
-  <link rel="stylesheet" href="index.css?v=20261220-5">
+  <link rel="stylesheet" href="index.css?v=20261220-6">
 </head>
 
 <body class="index-page">
@@ -85,6 +85,7 @@
         <div class="timeline-summary">
           <h2 class="region-summary-title">新着情報</h2>
           <div class="timeline-summary-actions">
+            <button id="demo-mode" class="timeline-action-button" type="button" disabled aria-pressed="false" title="取得した地物を星空のように表示">星空</button>
             <button id="timeline-summary-play" class="timeline-action-button timeline-play-button" type="button" aria-label="タイムラインを再生" title="再生"></button>
             <button id="timeline-toggle" class="timeline-action-button" type="button" aria-expanded="false" aria-controls="timeline-details">操作</button>
             <button id="share-view" class="timeline-action-button timeline-share-button" type="button" aria-label="現在の表示URLをコピー" title="現在の表示URLをコピー">
@@ -123,7 +124,6 @@
         </div>
         <div class="timeline-range-row">
           <button id="timeline-reset" type="button" disabled aria-label="タイムスケールを先頭に戻す" title="先頭に戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5A8 8 0 1 1 4 13.2M5.5 8.5V4m0 4.5H10"/></svg></button>
-          <button id="demo-mode" class="timeline-action-button" type="button" disabled aria-pressed="false" title="取得した地物を星空のように表示">星空</button>
           <button id="summary-play-timeline" class="timeline-play-button" type="button" aria-label="タイムラインを再生" title="再生"></button>
         </div>
         <div class="timeline-ends mobile-hidden"><span id="time-start"></span><span id="time-end"></span></div>
