@@ -651,7 +651,7 @@ async function stopDemoMode({restoreView = true} = {}) {
   document.body.classList.remove('is-demo-mode');
   document.body.classList.remove('is-demo-details-open');
   demoModeButton.setAttribute('aria-pressed', 'false');
-  demoModeButton.textContent = 'デモ';
+  demoModeButton.textContent = '星空';
   updateSummaryPlayButton(false);
   demoExitButton.hidden = true;
   demoDetailsButton.hidden = true;
@@ -724,7 +724,7 @@ async function startDemoMode() {
   demoContext = demoCanvas.getContext('2d');
   document.body.classList.add('is-demo-mode');
   demoModeButton.setAttribute('aria-pressed', 'true');
-  demoModeButton.textContent = 'デモ終了';
+  demoModeButton.textContent = '星空を終了';
   demoExitButton.hidden = false;
   demoDetailsButton.hidden = false;
   demoTimescale.hidden = false;

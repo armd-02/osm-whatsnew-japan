@@ -796,6 +796,22 @@
   .index-page .timeline-summary-playback {
     flex-basis: 100%
   }
+
+  .index-page .timeline:has(#timeline-toggle[aria-expanded="true"]) .timeline-summary-playback {
+    flex: 0 0 auto
+  }
+
+  .index-page .timeline:has(#timeline-toggle[aria-expanded="true"]) .timeline-details {
+    margin-top: 4px
+  }
+
+  .index-page .timeline:has(#timeline-toggle[aria-expanded="true"]) .timeline-summary-progress {
+    column-gap: 6px
+  }
+
+  .index-page .timeline:has(#timeline-toggle[aria-expanded="true"]) #days {
+    padding-inline: 5px
+  }
 }
 
 .index-page #timeline-summary-count {
@@ -964,7 +980,7 @@
 }
 
 
-.index-page .timeline-summary-range:empty {
+.index-page .timeline-summary-range:not(:has(> .timeline-range-control)) {
   display: none
 }
 
@@ -1076,6 +1092,16 @@
   line-height: 1
 }
 
+
+.index-page .timeline-range-row > #summary-play-timeline {
+  display: none
+}
+
+.index-page #demo-mode {
+  flex: 0 0 auto;
+  padding: 0 8px;
+  white-space: nowrap
+}
 
 .index-page #timeline-reset svg {
   width: 17px;
@@ -1609,7 +1635,7 @@
 
   .index-page .timeline-dates {
     gap: 7px;
-    margin: 7px 0 6px
+    margin: 4px 0 5px
   }
 
 

@@ -37,7 +37,7 @@
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css?v=20261208-1">
-  <link rel="stylesheet" href="index.css?v=20261220-4">
+  <link rel="stylesheet" href="index.css?v=20261220-5">
 </head>
 
 <body class="index-page">
@@ -66,7 +66,6 @@
       <section id="prefecture-filter" class="prefecture-filter" aria-label="都道府県で絞り込み" hidden></section>
       <div class="map-action-buttons">
         <button id="prefecture-filter-toggle" class="timeline-action-button timeline-region-button map-region-button" type="button" aria-expanded="false" aria-controls="prefecture-filter" hidden>地図から選ぶのをやめる</button>
-        <button id="demo-mode" class="timeline-action-button timeline-region-button map-region-button" type="button" disabled aria-pressed="false" title="取得した地物を星空のように表示">デモ</button>
       </div>
       <section id="demo-timescale" class="demo-timescale" hidden aria-label="星空モードのタイムスケール">
         <div class="demo-year-row">
@@ -124,6 +123,7 @@
         </div>
         <div class="timeline-range-row">
           <button id="timeline-reset" type="button" disabled aria-label="タイムスケールを先頭に戻す" title="先頭に戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5A8 8 0 1 1 4 13.2M5.5 8.5V4m0 4.5H10"/></svg></button>
+          <button id="demo-mode" class="timeline-action-button" type="button" disabled aria-pressed="false" title="取得した地物を星空のように表示">星空</button>
           <button id="summary-play-timeline" class="timeline-play-button" type="button" aria-label="タイムラインを再生" title="再生"></button>
         </div>
         <div class="timeline-ends mobile-hidden"><span id="time-start"></span><span id="time-end"></span></div>
@@ -186,7 +186,7 @@
   <script src="modal.js?v=20260814-7"></script>
   <script src="help.js?v=20261208-1"></script>
   <script src="map-view.js?v=20260811-1"></script>
-  <script src="app.js?v=20261220-2"></script>
+  <script src="app.js?v=20261220-5"></script>
 </body>
 
 </html>
