@@ -37,7 +37,7 @@
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css?v=20261208-1">
-  <link rel="stylesheet" href="index.css?v=20261220-6">
+  <link rel="stylesheet" href="index.css?v=20261226-4">
 </head>
 
 <body class="index-page">
@@ -170,6 +170,17 @@
       <ol id="list"></ol>
     </aside>
   </main>
+  <dialog id="poi-sheet" aria-labelledby="poi-sheet-title">
+    <div class="poi-sheet-heading">
+      <h2 id="poi-sheet-title"></h2>
+      <form method="dialog">
+        <button type="submit" aria-label="閉じる" autofocus>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+    </div>
+    <div id="poi-sheet-content" class="poi-sheet-content"></div>
+  </dialog>
   <dialog id="region-picker" aria-labelledby="region-picker-title">
     <div class="region-picker-header">
       <h2 id="region-picker-title">表示地域を選ぶ</h2>
@@ -186,7 +197,7 @@
   <script src="modal.js?v=20260814-7"></script>
   <script src="help.js?v=20261208-1"></script>
   <script src="map-view.js?v=20260811-1"></script>
-  <script src="app.js?v=20261220-7"></script>
+  <script src="app.js?v=20261226-5"></script>
 </body>
 
 </html>

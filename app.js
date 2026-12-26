@@ -290,6 +290,22 @@ const POPUP_OFFSETS = {
   right: [-10, -24],
 };
 const osmPopup = new maplibregl.Popup({offset: POPUP_OFFSETS, maxWidth: 'min(370px, calc(100vw - 24px))', closeButton: true, closeOnClick: true});
+const poiSheet = document.querySelector('#poi-sheet');
+const poiSheetTitle = document.querySelector('#poi-sheet-title');
+const poiSheetContent = document.querySelector('#poi-sheet-content');
+const poiMobileLayout = window.matchMedia('(max-width: 700px)');
+
+function closePoiDetails() {
+  osmPopup.remove();
+  poiSheet.close();
+}
+
+poiMobileLayout.addEventListener('change', closePoiDetails);
+poiSheet.addEventListener('click', event => {
+  if (event.target !== poiSheet) return;
+  const {top} = poiSheet.getBoundingClientRect();
+  if (event.clientY < top) poiSheet.close();
+});
 let timeStep = Number(timelineStep.value);
 const MOVE_DURATION = 350;
 const HOLD_DURATION = 100;
@@ -703,7 +719,7 @@ async function startDemoMode() {
   demoModeButton.disabled = true;
   clearTimelinePlayAttention();
   pauseTimeline();
-  osmPopup.remove();
+  closePoiDetails();
   demoView = {center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch()};
   demoTimelineDetailsWasExpanded = timelineToggle.getAttribute('aria-expanded') === 'true';
   try {
@@ -1456,7 +1472,7 @@ function clearMarkers({preserveDemo = false} = {}) {
   clearTimelinePlayAttention();
   pauseTimeline();
   if (preserveDemo) updateSummaryPlayButton(!demoPaused, true);
-  osmPopup.remove();
+  closePoiDetails();
   activeListItem = null;
   activeListEntryIndex = -1;
   if (map.getSource(POI_SOURCE)) {
@@ -1841,6 +1857,68 @@ function updateTimelineRangeProgress() {
     : 0;
   timelineRangeControl.style.setProperty('--timeline-range-progress', String(progress));
 }
+async function fetchPoiTagChanges(item) {
+  const {osmType, id, changeset, date} = item;
+  if (!['node', 'way', 'relation'].includes(osmType) ||
+      !/^[1-9]\d*$/.test(String(id)) || !/^[1-9]\d*$/.test(String(changeset))) {
+    throw new Error('地物または変更セットを特定できません。');
+  }
+
+  const response = await fetch(`https://api.openstreetmap.org/api/0.6/${osmType}/${id}/history.json`, {
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`OSM API (HTTP ${response.status})`);
+  const data = await response.json();
+  if (!Array.isArray(data.elements)) throw new Error('OSMの履歴データを読み取れません。');
+  const versions = data.elements.filter(element => element.type === osmType && String(element.id) === String(id));
+  const candidates = versions.filter(element => String(element.changeset) === String(changeset));
+  const timestamp = parseUtcDate(date).getTime();
+  const matches = candidates.filter(element => Date.parse(element.timestamp) === timestamp);
+  const after = matches.length === 1 ? matches[0] : candidates.length === 1 ? candidates[0] : null;
+  if (!after) throw new Error('この編集に対応する版を特定できません。');
+
+  const before = versions.find(element => element.version === after.version - 1);
+  if (after.version > 1 && !before) throw new Error('編集直前の版を取得できません。');
+  const oldTags = before?.tags ?? {};
+  const newTags = after.tags ?? {};
+  return [...new Set([...Object.keys(oldTags), ...Object.keys(newTags)])]
+    .sort((left, right) => left.localeCompare(right))
+    .flatMap(key => {
+      const oldValue = Object.hasOwn(oldTags, key) ? oldTags[key] : undefined;
+      const newValue = Object.hasOwn(newTags, key) ? newTags[key] : undefined;
+      return oldValue === newValue ? [] : [{key, oldValue, newValue}];
+    });
+}
+
+function renderPoiTagChanges(container, changes) {
+  if (!changes.length) {
+    container.textContent = 'この編集で変更されたタグはありません。';
+    return;
+  }
+
+  const heading = document.createElement('h3');
+  heading.textContent = 'タグの変更点';
+  const tableBox = document.createElement('div');
+  tableBox.className = 'osm-menu-tags';
+  const table = document.createElement('table');
+  const header = table.createTHead().insertRow();
+  for (const label of ['タグ', '変更前', '変更後']) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = label;
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const {key, oldValue, newValue} of changes) {
+    const row = body.insertRow();
+    row.insertCell().textContent = key;
+    row.insertCell().textContent = oldValue ?? '（なし）';
+    row.insertCell().textContent = newValue ?? '（なし）';
+  }
+  tableBox.append(table);
+  container.replaceChildren(heading, tableBox);
+}
+
 function showOsmMenu(entry, syncList = true) {
   if (activeListItem) activeListItem.classList.remove('is-selected');
   activeListEntryIndex = entry.entryIndex;
@@ -1850,9 +1928,14 @@ function showOsmMenu(entry, syncList = true) {
 
   const menu = document.createElement('div');
   menu.className = 'osm-menu';
-  const title = document.createElement('strong');
-  title.textContent = entry.item.name;
-  menu.append(title);
+  const content = document.createElement('div');
+  content.className = 'osm-menu-content';
+  const titleText = entry.item.name || entry.item.categoryName;
+  if (!poiMobileLayout.matches) {
+    const title = document.createElement('strong');
+    title.textContent = titleText;
+    content.append(title);
+  }
 
   const details = document.createElement('dl');
   details.className = 'osm-menu-details';
@@ -1899,12 +1982,12 @@ function showOsmMenu(entry, syncList = true) {
   } else {
     addDetail('更新者', '編集者不明');
   }
-  menu.append(details);
+  content.append(details);
 
   const tagsTitle = document.createElement('div');
   tagsTitle.className = 'osm-menu-tags-title';
   tagsTitle.textContent = 'タグ';
-  menu.append(tagsTitle);
+  content.append(tagsTitle);
 
   const tags = document.createElement('div');
   tags.className = 'osm-menu-tags';
@@ -1920,7 +2003,7 @@ function showOsmMenu(entry, syncList = true) {
     });
   if (!tagTable.rows.length) tags.textContent = 'タグなし';
   else tags.append(tagTable);
-  menu.append(tags);
+  content.append(tags);
 
   const links = document.createElement('div');
   links.className = 'osm-menu-links';
@@ -1937,12 +2020,51 @@ function showOsmMenu(entry, syncList = true) {
     link.textContent = label;
     links.append(link);
   });
-  menu.append(links);
+  const investigate = document.createElement('button');
+  investigate.type = 'button';
+  investigate.textContent = '変更点を調べる';
+  const result = document.createElement('div');
+  result.className = 'osm-menu-tag-changes';
+  result.setAttribute('aria-live', 'polite');
+  investigate.addEventListener('click', async () => {
+    investigate.disabled = true;
+    result.textContent = 'OSMの編集履歴を取得中…';
+    const revealResult = () => {
+      if (result.isConnected && (poiSheet.open || osmPopup.isOpen())) {
+        content.scrollTop += result.getBoundingClientRect().top - content.getBoundingClientRect().top;
+      }
+    };
+    revealResult();
+    try {
+      const changes = await fetchPoiTagChanges(entry.item);
+      renderPoiTagChanges(result, changes);
+      revealResult();
+    } catch (error) {
+      result.textContent = `タグの変更点を取得できませんでした。 ${error.message}`;
+      investigate.disabled = false;
+      revealResult();
+    }
+  });
+  links.prepend(investigate);
+  content.insertBefore(result, tagsTitle);
+  menu.append(content, links);
 
-  osmPopup
-    .setLngLat([entry.item.lon, entry.item.lat])
-    .setDOMContent(menu)
-    .addTo(map);
+  if (poiMobileLayout.matches) {
+    poiSheetTitle.textContent = titleText;
+    poiSheetContent.replaceChildren(menu);
+    if (!poiSheet.open) poiSheet.showModal();
+  } else {
+    const lngLat = [entry.item.lon, entry.item.lat];
+    const {y} = map.project(lngLat);
+    const height = map.getCanvas().clientHeight;
+    const available = Math.max(y, height - y);
+    // Allow room for the popup tip, marker offset and outer padding.
+    menu.style.setProperty('--osm-menu-space', `${Math.max(96, available - 80)}px`);
+    osmPopup
+      .setLngLat(lngLat)
+      .setDOMContent(menu)
+      .addTo(map);
+  }
 }
 
 function setupTimeline(items, {autoplay = false} = {}) {

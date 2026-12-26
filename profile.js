@@ -17,6 +17,7 @@ let prefectureGeoJsonPromise = null;
 let newlyEarnedBadgeKeys = new Set();
 let badgeEffectPlaying = false;
 let recentBadgeMapperUid;
+let directoryBadgeDefinitions;
 let directoryBadgeGuideLoaded = false;
 let directoryBadgeGuideLoading = false;
 
@@ -377,6 +378,18 @@ const badgeMappersModal = new window.OSMModal(badgeMappersDialog, {
   },
 });
 
+async function fetchBadgeMappers(badgeKey, signal) {
+  if (badgeMappersCache.has(badgeKey)) return badgeMappersCache.get(badgeKey);
+  const query = new URLSearchParams({mode: 'badge_mappers', badge_key: badgeKey});
+  const response = await fetch(`${apiUrl}?${query}`, {signal});
+  const data = await response.json();
+  if (!response.ok || data.error || !Array.isArray(data.mappers)) {
+    throw new Error(data.error || 'Invalid badge mapper response.');
+  }
+  badgeMappersCache.set(badgeKey, data);
+  return data;
+}
+
 function badgeMapperListItem(row, showAward = false) {
   const item = element('li');
   const link = element('a');
@@ -437,12 +450,8 @@ async function openBadgeMappers(badge, trigger) {
   badgeMappersController = new AbortController();
   const controller = badgeMappersController;
   try {
-    const query = new URLSearchParams({mode: 'badge_mappers', badge_key: badge.badgeKey});
-    const response = await fetch(`${apiUrl}?${query}`, {signal: controller.signal});
-    const data = await response.json();
-    if (!response.ok || data.error) throw new Error(data.error || `API: HTTP ${response.status}`);
+    const data = await fetchBadgeMappers(badge.badgeKey, controller.signal);
     if (controller !== badgeMappersController) return;
-    badgeMappersCache.set(badge.badgeKey, data);
     renderBadgeMappers(data);
   } catch (error) {
     if (error.name !== 'AbortError') {
@@ -842,6 +851,63 @@ async function loadRecentBadgeMappers() {
   }
 }
 
+function loadDirectoryBadgeDefinitions() {
+  directoryBadgeDefinitions ??= (async () => {
+    const uid = recentBadgeMapperUid || (await fetchDirectoryMappers(''))[0]?.uid;
+    if (!uid) return [];
+    const data = await fetchProfileData(uid);
+    if (!Array.isArray(data.badgeDefinitions)) throw new Error('No badge definitions available.');
+    return data.badgeDefinitions;
+  })().catch(error => {
+    directoryBadgeDefinitions = null;
+    throw error;
+  });
+  return directoryBadgeDefinitions;
+}
+
+async function loadRareBadges() {
+  const status = document.querySelector('#profile-rare-badge-status');
+  const list = document.querySelector('#profile-rare-badge-list');
+  try {
+    const definitions = await loadDirectoryBadgeDefinitions();
+    const badges = definitions.filter(badge => Number(badge.awardCount) > 0)
+      .sort((a, b) => a.awardCount - b.awardCount || a.name.localeCompare(b.name, 'ja'))
+      .slice(0, 10);
+    if (!badges.length) {
+      status.textContent = '獲得者のいるバッジはありません。';
+      return;
+    }
+
+    status.textContent = '獲得者が少ない順に表示しています。';
+    const items = badges.map(badge => {
+      const item = element('li', 'profile-rare-badge');
+      const name = element('strong', '', `${badge.icon || '🏅'} ${badge.name}`);
+      const condition = element('p', '', badge.description);
+      const holders = element('p', 'profile-rare-badge-holders', '獲得者を読み込んでいます…');
+      item.append(name, condition, holders);
+      return {item, holders, badge};
+    });
+    list.replaceChildren(...items.map(({item}) => item));
+    await Promise.all(items.map(async ({badge, holders}) => {
+      try {
+        const {mappers} = await fetchBadgeMappers(badge.badgeKey);
+        holders.replaceChildren(document.createTextNode(`獲得者 ${numberFormat.format(mappers.length)}人`));
+        if (!mappers.length) return;
+        for (const [index, mapper] of mappers.entries()) {
+          holders.append(document.createTextNode(index ? '、' : ' · '));
+          const link = element('a', '', mapper.name || '不明');
+          link.href = `profile.html?uid=${encodeURIComponent(mapper.uid)}`;
+          holders.append(link);
+        }
+      } catch {
+        holders.textContent = `獲得者 ${numberFormat.format(badge.awardCount)}人。名前を読み込めませんでした。`;
+      }
+    }));
+  } catch {
+    status.textContent = '珍しいバッジを読み込めませんでした。';
+  }
+}
+
 async function loadDirectoryBadgeGuide() {
   if (directoryBadgeGuideLoaded || directoryBadgeGuideLoading) return;
   directoryBadgeGuideLoading = true;
@@ -850,11 +916,9 @@ async function loadDirectoryBadgeGuide() {
   status.setAttribute('role', 'status');
   list.replaceChildren(status);
   try {
-    const uid = recentBadgeMapperUid || (await fetchDirectoryMappers(''))[0]?.uid;
-    if (!uid) throw new Error('No mapper profile available.');
-    const data = await fetchProfileData(uid);
-    if (!data.badgeDefinitions?.length) throw new Error('No badge definitions available.');
-    renderBadgeGuide(data.badgeDefinitions, []);
+    const definitions = await loadDirectoryBadgeDefinitions();
+    if (!definitions.length) throw new Error('No badge definitions available.');
+    renderBadgeGuide(definitions, []);
     directoryBadgeGuideLoaded = true;
   } catch (error) {
     status.textContent = 'バッジの獲得条件を読み込めませんでした。';
@@ -872,7 +936,7 @@ async function initializeDirectory() {
   }
   statusElement.hidden = true;
   document.querySelector('#profile-recent-badge-guide-open').addEventListener('click', loadDirectoryBadgeGuide);
-  void loadRecentBadgeMappers();
+  void loadRecentBadgeMappers().then(loadRareBadges);
   initializeMapperSearch();
   initializeDirectoryRegionSelect();
 }
