@@ -18,11 +18,21 @@ let reportRequestId = 0;
 let tagRegionRequestId = 0;
 let tagRegionController = null;
 const tagRegionCache = new Map();
+const prefectureTagSelect = document.querySelector('#prefecture-tag');
+const prefectureTagStatus = document.querySelector('#prefecture-tag-status');
+let prefectureTagController;
 const chartRenderers = {};
 const chartCompanionRenderers = {};
 const CREATE_COLOR = '#177866';
 const MODIFY_COLOR = '#c45f32';
 const prefectureCountsCache = new Map();
+const PREFECTURE_FILL_STOPS = [
+  0, '#e5f5e0',
+  0.25, '#bae4b3',
+  0.5, '#74c476',
+  0.75, '#31a354',
+  1, '#006d2c',
+];
 const PREFECTURE_FILL_LAYER = 'prefecture-select-fill';
 const PREFECTURE_OUTLINE_LAYER = 'prefecture-select-outline';
 const PREFECTURE_SELECTED_LAYER = 'prefecture-selected-fill';
@@ -218,13 +228,16 @@ function updatePrefectureUrl() {
 
 function updateMapSelection() {
   updatePrefectureUrl();
-  nationwideButton.disabled = !selectedPrefecture;
+  nationwideButton.hidden = !selectedPrefecture;
   detailsMapTitle.textContent = `地域集計(${selectedPrefecture || '全国'})`;
   if (!prefectureMap?.getLayer(PREFECTURE_SELECTED_LAYER)) return;
   prefectureMap.setFilter(PREFECTURE_SELECTED_LAYER, ['==', PREFECTURE_NAME_EXPRESSION, selectedPrefecture]);
 }
 
 function initializePrefectureMap(geojson) {
+  const legendColors = PREFECTURE_FILL_STOPS.filter((_, index) => index % 2 === 1);
+  document.querySelector('#prefecture-map-legend-ramp').style.backgroundImage =
+    `linear-gradient(to right, ${legendColors.join(', ')})`;
   const initialMapView = window.osmSharedMapView.read({
     fallbackCenter: [137.2, 36.2],
     fallbackZoom: 4.15,
@@ -257,11 +270,7 @@ function initializePrefectureMap(geojson) {
           'rgba(0,0,0,0)',
           [
             'interpolate', ['linear'], ['coalesce', ['get', 'updateIntensity'], 0],
-            0, '#e5f5e0',
-            0.25, '#bae4b3',
-            0.5, '#74c476',
-            0.75, '#31a354',
-            1, '#006d2c',
+            ...PREFECTURE_FILL_STOPS,
           ],
         ],
         'fill-opacity': 0.48,
@@ -406,7 +415,7 @@ function initializeChartActionFilters() {
     select.className = 'chart-action-filter form-select form-select-compact';
     select.dataset.chartAction = id;
     select.setAttribute('aria-label', 'グラフの更新種別');
-    select.innerHTML = '<option value="both">新規・更新</option><option value="create">新規のみ</option><option value="modify">更新のみ</option>';
+    select.innerHTML = '<option value="both">新規追加と既存の変更</option><option value="create">新規追加のみ</option><option value="modify">既存の変更のみ</option>';
     actions.prepend(select);
     select.addEventListener('change', () => {
       chartRenderers[id]?.();
@@ -426,11 +435,11 @@ function renderHorizontalChart(id, entries, labelBuilder, datasetLabel, onSelect
     entry.creates !== undefined && entry.modifies !== undefined);
   const datasets = hasActionBreakdown && action === 'both'
     ? [
-      {label: '新規', data: top.map(entry => entry.creates), backgroundColor: CREATE_COLOR},
-      {label: '更新', data: top.map(entry => entry.modifies), backgroundColor: MODIFY_COLOR},
+      {label: '新規追加', data: top.map(entry => entry.creates), backgroundColor: CREATE_COLOR},
+      {label: '既存の変更', data: top.map(entry => entry.modifies), backgroundColor: MODIFY_COLOR},
     ]
     : [{
-      label: action === 'create' ? '新規' : action === 'modify' ? '更新' : datasetLabel,
+      label: action === 'create' ? '新規追加' : action === 'modify' ? '既存の変更' : datasetLabel,
       data: top.map(entry => entry.count),
       backgroundColor: action === 'create' ? CREATE_COLOR : action === 'modify' ? MODIFY_COLOR : '#1b8d70',
     }];
@@ -495,11 +504,11 @@ function renderMapperChart(entries, id = 'mapper-chart') {
   const top = filterChartEntries(entries, action).slice(0, 10);
   const datasets = action === 'both'
     ? [
-      {label: '新規', data: top.map(entry => entry.creates), backgroundColor: CREATE_COLOR},
-      {label: '更新', data: top.map(entry => entry.modifies), backgroundColor: MODIFY_COLOR},
+      {label: '新規追加', data: top.map(entry => entry.creates), backgroundColor: CREATE_COLOR},
+      {label: '既存の変更', data: top.map(entry => entry.modifies), backgroundColor: MODIFY_COLOR},
     ]
     : [{
-      label: action === 'create' ? '新規' : '更新',
+      label: action === 'create' ? '新規追加' : '既存の変更',
       data: top.map(entry => entry.count),
       backgroundColor: action === 'create' ? CREATE_COLOR : MODIFY_COLOR,
     }];
@@ -692,7 +701,7 @@ async function loadCategoryMapperRanking(entry) {
       updateMapperCompanions(mappers, 'category-mappers', 'category-mapper-chart', categoryTotals);
     chartCompanionRenderers['category-mapper-chart']();
     filterRankingRows(document.querySelector('[data-filter-target="category-mapper-table"]'));
-    status.textContent = mappers.length ? `${number(mappers.length)}人（合計件数の上位100名）` : '該当するマッパーはいません。';
+    status.textContent = mappers.length ? `${number(mappers.length)}人を取得しました（合計件数で最大100名）。グラフはそのうち上位10名です。` : '該当するマッパーはいません。';
   } catch (error) {
     if (request !== categoryMapperRequest) return;
     status.textContent = `取得できませんでした: ${error.message}`;
@@ -724,11 +733,11 @@ function renderDailyChart(dailyRows) {
   const action = selectedChartAction('daily-chart');
   const datasets = action === 'both'
     ? [
-      {label: '新規', data: dailyRows.map(row => row.create), backgroundColor: CREATE_COLOR},
-      {label: '更新', data: dailyRows.map(row => row.modify), backgroundColor: MODIFY_COLOR},
+      {label: '新規追加', data: dailyRows.map(row => row.create), backgroundColor: CREATE_COLOR},
+      {label: '既存の変更', data: dailyRows.map(row => row.modify), backgroundColor: MODIFY_COLOR},
     ]
     : [{
-      label: action === 'create' ? '新規' : '更新',
+      label: action === 'create' ? '新規追加' : '既存の変更',
       data: dailyRows.map(row => row[action]),
       backgroundColor: action === 'create' ? CREATE_COLOR : MODIFY_COLOR,
     }];
@@ -754,8 +763,8 @@ function buildCumulativeData(dailyRows, action = 'both') {
   return {
     labels: dailyRows.map(row => row.date.replace(/-/g, '/')),
     datasets: [
-      {label: '新規', field: 'create', color: CREATE_COLOR},
-      {label: '更新', field: 'modify', color: MODIFY_COLOR},
+      {label: '新規追加', field: 'create', color: CREATE_COLOR},
+      {label: '既存の変更', field: 'modify', color: MODIFY_COLOR},
     ].filter(entry => action === 'both' || entry.field === action).map(({label, field, color}) => {
       let total = 0;
       return {
@@ -825,7 +834,7 @@ function renderTagRegionHeatmap(entries, regionCounts, regions, selectedRegion, 
   const header = document.createElement('tr');
   const corner = document.createElement('th');
   corner.scope = 'col';
-  corner.textContent = '都道府県／代表タグ';
+  corner.textContent = '都道府県\n／\n代表タグ';
   header.append(corner);
   const labels = [...entries.map(entry => categoryName(entry.row)), 'その他', '合計'];
   labels.forEach(label => {
@@ -887,6 +896,19 @@ function renderTagRegionHeatmap(entries, regionCounts, regions, selectedRegion, 
   setCsvList('tag-regions', csv);
 }
 
+async function fetchTagRegionRows(query, signal) {
+  const url = `${apiUrl}?${query}`;
+  const cached = tagRegionCache.get(url);
+  if (cached && Date.now() - cached.time <= 5 * 60 * 1000) return cached.rows;
+
+  const data = await fetchJson(url, {signal});
+  if (!Array.isArray(data.items)) throw new Error('地域別の集計結果が不正です。');
+  tagRegionCache.delete(url);
+  tagRegionCache.set(url, {time: Date.now(), rows: data.items});
+  if (tagRegionCache.size > 100) tagRegionCache.delete(tagRegionCache.keys().next().value);
+  return data.items;
+}
+
 async function loadTagRegionHeatmap(entries, baseQuery, selectedRegion) {
   const requestId = ++tagRegionRequestId;
   tagRegionController?.abort();
@@ -919,17 +941,8 @@ async function loadTagRegionHeatmap(entries, baseQuery, selectedRegion) {
           query.set('category_value', top[index].row.value);
         }
         if (action !== 'both') query.set('action', action);
-        const url = `${apiUrl}?${query}`;
-        let cached = tagRegionCache.get(url);
-        if (!cached || Date.now() - cached.time > 5 * 60 * 1000) {
-          const data = await fetchJson(url, {signal: controller.signal});
-          if (!Array.isArray(data.items)) throw new Error('地域別の集計結果が不正です。');
-          cached = {time: Date.now(), counts: new Map(data.items.map(row => [row.prefecture, Number(row.count) || 0]))};
-          tagRegionCache.delete(url);
-          tagRegionCache.set(url, cached);
-          if (tagRegionCache.size > 100) tagRegionCache.delete(tagRegionCache.keys().next().value);
-        }
-        results[index] = cached.counts;
+        const rows = await fetchTagRegionRows(query, controller.signal);
+        results[index] = new Map(rows.map(row => [row.prefecture, Number(row.count) || 0]));
       }
     };
     await Promise.all(Array.from({length: Math.min(3, results.length)}, worker));
@@ -1002,7 +1015,7 @@ function render(rows) {
 
   const categories = countBy(rows, row => `${row.type}=${row.value}`);
   currentCategoryEntries = categories.slice(0, 100);
-  renderHorizontalChart('category-chart', categories, entry => categoryName(entry.row), '更新地物数', loadCategoryMapperRanking);
+  renderHorizontalChart('category-chart', categories, entry => categoryName(entry.row), '編集地物数', loadCategoryMapperRanking);
   document.querySelector('#category-table').innerHTML = categoryTableRows(currentCategoryEntries, total);
   setCsvList('categories', [
     ['順位', '代表タグ', 'タグ', '件数', '割合'],
@@ -1061,7 +1074,7 @@ function buildAggregateDailyRows(rows) {
   return [...daily.values()].sort((left, right) => left.date.localeCompare(right.date));
 }
 
-function renderNationwide(data) {
+function renderNationwide(data, baseQuery) {
   document.querySelector('#prefecture-ranking').hidden = false;
 
   const total = Number(data.total) || 0;
@@ -1079,16 +1092,6 @@ function renderNationwide(data) {
     modifies: row.modifies === undefined ? undefined : Number(row.modifies) || 0,
     row,
   }));
-  renderHorizontalChart('prefecture-chart', prefectures, entry => entry.row.name, '更新地物数');
-  document.querySelector('#prefecture-table').innerHTML = prefectures.map((entry, index) =>
-    `<tr><td>${index + 1}</td><td>${escapeHtml(entry.row.name)}</td><td>${number(entry.count)}</td><td>${percent(entry.count, total)}</td></tr>`).join('');
-  setCsvList('prefectures', [
-    ['順位', '都道府県', '件数', '割合'],
-    ...prefectures.map((entry, index) => [
-      index + 1, entry.row.name, entry.count, percent(entry.count, total),
-    ]),
-  ]);
-
   const categories = (data.categories || []).map(row => ({
     key: `${row.type}=${row.value}`,
     count: Number(row.count) || 0,
@@ -1097,7 +1100,7 @@ function renderNationwide(data) {
     row,
   }));
   currentCategoryEntries = categories;
-  renderHorizontalChart('category-chart', categories, entry => categoryName(entry.row), '更新地物数', loadCategoryMapperRanking);
+  renderHorizontalChart('category-chart', categories, entry => categoryName(entry.row), '編集地物数', loadCategoryMapperRanking);
   document.querySelector('#category-table').innerHTML = categoryTableRows(currentCategoryEntries, total);
   setCsvList('categories', [
     ['順位', '代表タグ', 'タグ', '件数', '割合'],
@@ -1121,19 +1124,87 @@ function renderNationwide(data) {
     ...dailyRows.map(row => [row.date, row.create, row.modify, row.create + row.modify]),
   ]);
   const reportTotals = {both: total, create: creates, modify: modifies};
-  chartCompanionRenderers['prefecture-chart'] = () => updatePrefectureCompanions(prefectures, reportTotals);
+  initializePrefectureTagRanking(prefectures, categories, reportTotals, baseQuery);
   chartCompanionRenderers['category-chart'] = () => updateCategoryCompanions(categories, reportTotals);
   chartCompanionRenderers['mapper-chart'] = () => updateMapperCompanions(mappers, 'mappers', 'mapper-chart', reportTotals);
   chartCompanionRenderers['daily-chart'] = () => updateDailyCompanions(dailyRows);
-  chartCompanionRenderers['prefecture-chart']();
   chartCompanionRenderers['category-chart']();
   chartCompanionRenderers['mapper-chart']();
   chartCompanionRenderers['daily-chart']();
   applyRankingFilters();
   return categories;
 }
+
+function initializePrefectureTagRanking(prefectures, categories, totals, baseQuery) {
+  const id = 'prefecture-chart';
+  const previous = prefectureTagSelect.value;
+  prefectureTagSelect.replaceChildren(new Option('すべてのタグ', ''),
+    ...categories.map(entry => new Option(categoryName(entry.row), entry.key)));
+  prefectureTagSelect.value = categories.some(entry => entry.key === previous) ? previous : '';
+  prefectureTagSelect.disabled = false;
+
+  const refresh = async () => {
+    prefectureTagController?.abort();
+    const tag = categories.find(entry => entry.key === prefectureTagSelect.value);
+    const action = selectedChartAction(id);
+    const show = (entries, reportTotals) => {
+      renderHorizontalChart(id, entries, entry => entry.row.name, '編集地物数');
+      chartRenderers[id] = refresh;
+      updatePrefectureCompanions(entries, reportTotals);
+      applyRankingFilters();
+    };
+    prefectureTagStatus.hidden = true;
+    if (!tag) {
+      show(prefectures, totals);
+      return;
+    }
+
+    const controller = new AbortController();
+    prefectureTagController = controller;
+    charts[id]?.destroy();
+    delete charts[id];
+    document.querySelector('#prefecture-table').replaceChildren();
+    clearCsvList('prefectures');
+    prefectureTagStatus.hidden = false;
+    prefectureTagStatus.textContent = 'タグ別の件数を集計中…';
+    const query = new URLSearchParams(baseQuery);
+    query.set('mode', 'prefectures');
+    query.set('category', tag.row.type);
+    query.set('category_value', tag.row.value);
+    if (action !== 'both') query.set('action', action);
+    try {
+      const rows = await fetchTagRegionRows(query, controller.signal);
+      if (controller.signal.aborted) return;
+      const entries = rows.map(row => {
+        const count = Number(row.count) || 0;
+        return {
+          key: row.prefecture,
+          row: {name: row.prefecture},
+          count,
+          creates: action === 'create' ? count : row.creates,
+          modifies: action === 'modify' ? count : row.modifies,
+        };
+      }).filter(entry => entry.count > 0).sort((a, b) => b.count - a.count);
+      show(entries);
+      prefectureTagStatus.hidden = entries.length > 0;
+      prefectureTagStatus.textContent = '選択したタグの編集地物はありません。';
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        prefectureTagStatus.textContent = `タグ別の件数を取得できませんでした: ${error.message}`;
+      }
+    }
+  };
+
+  chartRenderers[id] = refresh;
+  refresh();
+}
+
+prefectureTagSelect.addEventListener('change', () => chartRenderers['prefecture-chart']?.());
 async function loadReport() {
   const requestId = ++reportRequestId;
+  prefectureTagController?.abort();
+  prefectureTagSelect.disabled = true;
+  delete chartRenderers['prefecture-chart'];
   ++tagRegionRequestId;
   tagRegionController?.abort();
   delete chartRenderers['tag-region-chart'];
@@ -1170,7 +1241,7 @@ async function loadReport() {
     if (requestId !== reportRequestId) return;
     renderPrefectureColors(prefectureCounts);
 
-    const heatmapEntries = name ? render(data.rows) : renderNationwide(data);
+    const heatmapEntries = name ? render(data.rows) : renderNationwide(data, query);
     statusElement.textContent = '';
     document.querySelector('#period').textContent = `集計期間：${formatJstDateTime(data.meta.periodStart)} ～ ${formatJstDateTime(data.meta.periodEnd)}`;
     updateMapSelection();
@@ -1251,6 +1322,7 @@ async function initialize() {
 nationwideButton.addEventListener('click', () => {
   selectedPrefecture = '';
   updateMapSelection();
+  detailsMapTitle.focus({preventScroll: true});
   loadReport();
 });
 daysElement.addEventListener('change', () => {

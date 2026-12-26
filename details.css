@@ -31,38 +31,74 @@
 .details-page .map-guide-title {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px
+  min-height: 26px;
+  gap: 6px;
+}
+
+
+.details-page .prefecture-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #dce8e3;
+  color: #314c42;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.details-page .prefecture-map-legend-scale,
+.details-page .prefecture-map-legend-zero {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.details-page #prefecture-map-legend-ramp {
+  width: clamp(48px, 13vw, 88px);
+  height: 9px;
+  border: 1px solid #6e9b83;
+  border-radius: 3px;
+}
+
+.details-page .prefecture-map-legend-zero::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1px solid #6e9b83;
+  border-radius: 2px;
+}
+
+
+.details-page .prefecture-map-scope {
+  margin: 4px 0 0;
+  color: #435b51;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 
 .details-page #show-nationwide {
-  position: absolute;
-  z-index: 3;
-  bottom: 10px;
-  left: 10px;
-  margin: 0;
-  padding: 5px 9px;
-  border: 1px solid #b6c9c1;
-  border-radius: 6px;
-  background: #12634f;
-  color: #fff;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: #edf5f1;
+  color: #155e4a;
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-
-.details-page #show-nationwide:hover:not(:disabled) {
-  background: #0d4e3e
-}
-
-
-.details-page #show-nationwide:disabled {
-  background: #e8eeeb;
-  color: #87958f;
-  cursor: default
+.details-page #show-nationwide:hover,
+.details-page #show-nationwide:focus-visible {
+  border-color: #8ab3a2;
+  background: #e0eee8;
 }
 
 
@@ -436,12 +472,14 @@
 }
 
 .details-page #tag-region-heatmap {
-  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
 }
 
 .details-page .tag-region-scroll {
-  max-height: 620px;
-  overflow: auto;
+  flex: 1 1 0;
+  min-height: 180px;
+  overflow-y: auto;
   border: 1px solid #dce8e3;
   border-radius: 8px;
 }
@@ -451,7 +489,8 @@
 }
 
 .details-page .tag-region-table {
-  width: max-content;
+  width: 100%;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 2px;
   font-size: 11px;
@@ -463,26 +502,23 @@
   border: 0;
   text-align: center;
   vertical-align: middle;
-  min-width: 38px;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
 .details-page .tag-region-table thead th {
+  position: sticky;
   top: 0;
+  background: #fbfdfc;
   z-index: 2;
-  width: 96px;
-  min-width: 88px;
-  max-width: 112px;
-  overflow-wrap: anywhere;
+  line-height: 1.4;
 }
 
 .details-page .tag-region-table tr > th:first-child {
   position: sticky;
   left: 0;
   z-index: 1;
-  width: 88px;
-  min-width: 88px;
-  max-width: 88px;
+  width: 56px;
   background: #fbfdfc;
   text-align: left;
   overflow-wrap: anywhere;
@@ -491,6 +527,8 @@
 
 .details-page .tag-region-table thead th:first-child {
   z-index: 3;
+  text-align: center;
+  white-space: pre-line;
 }
 
 .details-page .tag-region-table tbody th {
@@ -503,24 +541,13 @@
 }
 
 @media(max-width:700px) {
+  .details-page .tag-region-scroll {
+    flex-basis: 300px;
+  }
+
   .details-page .tag-region-table th,
   .details-page .tag-region-table td {
     padding: 6px 2px;
-  }
-
-  .details-page .tag-region-table thead th {
-    width: 48px;
-    min-width: 48px;
-    max-width: 48px;
-    word-break: break-all;
-    white-space: normal;
-    line-height: 1.4;
-  }
-
-  .details-page .tag-region-table tr > th:first-child {
-    width: 64px;
-    min-width: 64px;
-    max-width: 64px;
   }
 }
 

@@ -37,7 +37,7 @@
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css?v=20261208-1">
-  <link rel="stylesheet" href="coverage.css?v=20261208-1">
+  <link rel="stylesheet" href="coverage.css?v=20261208-7">
 </head>
 
 <body class="coverage-page">
@@ -60,9 +60,12 @@
     <button class="site-intro-close" type="button" aria-label="案内を閉じる" title="案内を閉じる">×</button>
   </section>
   <main>
-    <div id="map" class="map-surface" aria-label="約1kmタイルごとの対象地物密度"></div>
+    <div id="map" class="map-surface" aria-label="対象地物の更新密度マップ"></div>
     <section class="panel map-overlay-panel" aria-labelledby="panel-title">
-      <h2 id="panel-title" class="region-summary-title">更新密度（約1kmメッシュ）</h2>
+      <div class="panel-heading">
+        <h2 id="panel-title" class="region-summary-title">更新密度</h2>
+        <p id="zoom-level" class="zoom-level"></p>
+      </div>
       <div class="controls">
         <label for="days">対象期間</label>
         <select id="days" class="form-select">
@@ -75,7 +78,7 @@
         </select>
       </div>
       <p id="status" role="status" aria-live="polite">データを読み込んでいます…</p>
-      <div class="legend" aria-label="タイル内の対象地物数">
+      <div id="grid-legend" class="legend" aria-label="約1kmメッシュ内の対象地物数" hidden>
         <span class="is-transparent" style="--color:transparent">0件</span>
         <span style="--color:#e5f5e0">1件</span>
         <span style="--color:#bae4b3">2～4件</span>
@@ -83,9 +86,26 @@
         <span style="--color:#31a354">8～9件</span>
         <span style="--color:#006d2c">10件以上</span>
       </div>
-      <p id="zoom-notice" class="notice">もっとズームしてください</p>
+      <div id="heatmap-legend">
+        <div class="heatmap-legend-scale" aria-label="対象地物の密度">
+          <span>低い</span><span id="heatmap-ramp" aria-hidden="true"></span><span>高い</span>
+        </div>
+        <p id="zoom-notice" class="notice"></p>
+      </div>
     </section>
   </main>
+  <dialog id="mesh-sheet" aria-labelledby="mesh-sheet-title">
+    <div class="mesh-sheet-heading">
+      <h2 id="mesh-sheet-title">メッシュ内の編集</h2>
+      <a id="mesh-sheet-viewer" target="_blank" rel="noopener noreferrer">Easy Changeset View</a>
+      <form method="dialog">
+        <button type="submit" aria-label="閉じる" autofocus>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </form>
+    </div>
+    <div id="mesh-sheet-content" class="mesh-sheet-content"></div>
+  </dialog>
 
   <script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
   <script src="modal.js?v=20260814-7"></script>
@@ -100,14 +120,30 @@
     const PAGE_SIZE = 5000;
     const MAX_ITEMS = MAX_REQUESTS * PAGE_SIZE;
     const SOURCE_ID = 'coverage-tiles';
+    const HEATMAP_SOURCE_ID = 'coverage-heatmap-points';
+    const HEATMAP_COLORS = [
+      '#e5f5e0', '#bae4b3', '#74c476', '#31a354', '#006d2c',
+    ];
     const FILL_LAYER_ID = 'coverage-fill';
     const LINE_LAYER_ID = 'coverage-line';
 
     const statusElement = document.querySelector('#status');
     const daysSelect = document.querySelector('#days');
-    const zoomNotice = document.querySelector('#zoom-notice');
+    const zoomLevel = document.querySelector('#zoom-level');
+    const gridLegend = document.querySelector('#grid-legend');
+    const heatmapLegend = document.querySelector('#heatmap-legend');
+    const meshSheet = document.querySelector('#mesh-sheet');
+    const meshSheetContent = document.querySelector('#mesh-sheet-content');
+    const meshSheetViewer = document.querySelector('#mesh-sheet-viewer');
+    const mobileLayout = window.matchMedia('(max-width: 700px)');
+    document.querySelector('#zoom-notice').textContent =
+      `ズーム ${MIN_DISPLAY_ZOOM} から約1kmメッシュを表示`;
+    document.querySelector('#heatmap-ramp').style.backgroundImage =
+      `linear-gradient(to right, ${HEATMAP_COLORS.join(', ')})`;
     let apiUrl = '';
-    let tileCounts = new Map();
+    let tileRows = new Map();
+    let categoryLabels = {};
+    let meshPopup;
     let truncated = false;
 
     const emptyFeatureCollection = () => ({type: 'FeatureCollection', features: []});
@@ -170,7 +206,6 @@
           x,
           y,
           count,
-          tile: `${TILE_ZOOM}/${x}/${y}`,
         },
         geometry: {
           type: 'Polygon',
@@ -197,14 +232,37 @@
 
       for (let x = westX; x <= eastX; x++) {
         for (let y = northY; y <= southY; y++) {
-          features.push(tilePolygon(x, y, tileCounts.get(tileKey(x, y)) || 0));
+          features.push(tilePolygon(x, y, tileRows.get(tileKey(x, y))?.length || 0));
         }
       }
       return {type: 'FeatureCollection', features};
     }
 
+    function updateZoomDisplay() {
+      const zoom = map.getZoom();
+      const showGrid = zoom >= MIN_DISPLAY_ZOOM;
+      const zoomLabel = Math.floor(zoom * 10) / 10;
+      zoomLevel.textContent = `ズーム ${zoomLabel.toFixed(1)} · ${showGrid ? '約1kmメッシュ' : 'ヒートマップ'}`;
+      gridLegend.hidden = !showGrid;
+      heatmapLegend.hidden = showGrid;
+    }
+
+    function updateHeatmap() {
+      const features = Array.from(tileRows, ([key, rows]) => {
+        const [x, y] = key.split('/').map(Number);
+        return {
+          type: 'Feature',
+          properties: {count: rows.length},
+          geometry: {
+            type: 'Point',
+            coordinates: [tileXToLongitude(x + 0.5), tileYToLatitude(y + 0.5)],
+          },
+        };
+      });
+      map.getSource(HEATMAP_SOURCE_ID).setData({type: 'FeatureCollection', features});
+    }
+
     function updateVisibleTiles() {
-      zoomNotice.hidden = map.getZoom() >= MIN_DISPLAY_ZOOM;
       const source = map.getSource(SOURCE_ID);
       if (!source) return;
       source.setData(visibleTiles());
@@ -251,7 +309,7 @@
     }
 
     function aggregateRows(rows) {
-      const counts = new Map();
+      const groups = new Map();
       for (const row of rows) {
         const longitude = Number(row.lon);
         const latitude = Number(row.lat);
@@ -260,9 +318,11 @@
           longitudeToTileX(longitude),
           latitudeToTileY(latitude),
         );
-        counts.set(key, (counts.get(key) || 0) + 1);
+        if (!groups.has(key)) groups.set(key, []);
+        const {type, id, name, type2, kind, date, action, changeset, editorName, municipalityName, wardName} = row;
+        groups.get(key).push({type, id, name, type2, kind, date, action, changeset, editorName, municipalityName, wardName});
       }
-      return counts;
+      return groups;
     }
 
     function formatJstDate(value) {
@@ -287,11 +347,17 @@
 
     async function reload() {
       daysSelect.disabled = true;
+      meshPopup?.remove();
+      meshSheet.close();
       statusElement.textContent = 'データを読み込んでいます…';
 
       try {
         if (!apiUrl) {
-          const configuration = await readJsonc('data/config.jsonc');
+          const [configuration, labels] = await Promise.all([
+            readJsonc('data/config.jsonc'),
+            readJsonc('data/category-ja.jsonc').catch(() => null),
+          ]);
+          categoryLabels = labels?.category || {};
           try {
             const resolvedApiUrl = new URL(String(configuration.apiUrl || '').trim(), window.location.href);
             if (!/^https?:$/.test(resolvedApiUrl.protocol)) throw new Error();
@@ -302,14 +368,15 @@
         }
 
         const rows = await loadRows();
-        tileCounts = aggregateRows(rows);
+        tileRows = aggregateRows(rows);
+        updateHeatmap();
         updateVisibleTiles();
         const suffix = truncated
           ? `（上限${MAX_ITEMS.toLocaleString('ja-JP')}件。結果は参考値です）`
           : '';
         const dateRange = loadedDateRange(rows);
         statusElement.textContent =
-          `${rows.length.toLocaleString('ja-JP')}件${dateRange}・${tileCounts.size.toLocaleString('ja-JP')}タイル ${suffix}`;
+          `${rows.length.toLocaleString('ja-JP')}件${dateRange}・${tileRows.size.toLocaleString('ja-JP')}タイル ${suffix}`;
       } catch (error) {
         console.error(error);
         statusElement.textContent = `読み込みに失敗しました：${error.message}`;
@@ -318,7 +385,33 @@
       }
     }
 
+    updateZoomDisplay();
     map.on('load', () => {
+      map.addSource(HEATMAP_SOURCE_ID, {
+        type: 'geojson',
+        data: emptyFeatureCollection(),
+      });
+      const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id;
+      map.addLayer({
+        id: 'coverage-heatmap',
+        type: 'heatmap',
+        source: HEATMAP_SOURCE_ID,
+        maxzoom: MIN_DISPLAY_ZOOM,
+        paint: {
+          'heatmap-weight': ['interpolate', ['linear'], ['get', 'count'], 1, 0.08, 10, 0.35, 50, 1],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 2, 12, 5, 19, 9, 28],
+          'heatmap-color': [
+            'interpolate', ['linear'], ['heatmap-density'],
+            0, 'rgba(229,245,224,0)',
+            0.15, HEATMAP_COLORS[0],
+            0.32, HEATMAP_COLORS[1],
+            0.52, HEATMAP_COLORS[2],
+            0.74, HEATMAP_COLORS[3],
+            1, HEATMAP_COLORS[4],
+          ],
+          'heatmap-opacity': 0.75,
+        },
+      }, firstSymbol);
       map.addSource(SOURCE_ID, {
         type: 'geojson',
         data: emptyFeatureCollection(),
@@ -327,6 +420,7 @@
         id: FILL_LAYER_ID,
         type: 'fill',
         source: SOURCE_ID,
+        minzoom: MIN_DISPLAY_ZOOM,
         paint: {
           'fill-color': [
             'step',
@@ -345,6 +439,7 @@
         id: LINE_LAYER_ID,
         type: 'line',
         source: SOURCE_ID,
+        minzoom: MIN_DISPLAY_ZOOM,
         paint: {
           'line-color': '#4b5d55',
           'line-width': 0.6,
@@ -356,9 +451,7 @@
     });
 
     map.on('moveend', updateVisibleTiles);
-    map.on('zoom', () => {
-      zoomNotice.hidden = map.getZoom() >= MIN_DISPLAY_ZOOM;
-    });
+    map.on('zoom', updateZoomDisplay);
 
     map.on('mousemove', FILL_LAYER_ID, event => {
       map.getCanvas().style.cursor = event.features?.length ? 'pointer' : '';
@@ -366,19 +459,117 @@
     map.on('mouseleave', FILL_LAYER_ID, () => {
       map.getCanvas().style.cursor = '';
     });
+    function categoryLabel(row) {
+      const labels = categoryLabels[row.type2];
+      return labels?.[row.kind] || labels?.['*'] || [row.type2, row.kind].filter(Boolean).join('=') || '分類なし';
+    }
+
+    function osmLink(type, id, label) {
+      if (!['node', 'way', 'relation', 'changeset'].includes(type) || !/^[1-9]\d*$/.test(String(id))) return null;
+      const link = document.createElement('a');
+      link.href = `https://www.openstreetmap.org/${type}/${id}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = label;
+      return link;
+    }
+
+    function meshDetailContent(rows, expanded = false) {
+      const content = document.createElement('div');
+      content.className = 'coverage-mesh';
+      const title = document.createElement('strong');
+      const places = [...new Set(rows.map(row => row.wardName || row.municipalityName).filter(Boolean))];
+      title.textContent = places.length === 1 ? `${places[0]}周辺` : '選択したメッシュ';
+      const count = document.createElement('p');
+      count.textContent = `編集地物 ${rows.length.toLocaleString('ja-JP')}件`;
+      content.append(title, count);
+      if (!rows.length) return content;
+
+      const details = document.createElement(expanded ? 'div' : 'details');
+      if (!expanded) {
+        const summary = document.createElement('summary');
+        summary.textContent = 'この範囲の編集を見る';
+        details.append(summary);
+      }
+      content.append(details);
+      const renderRows = () => {
+        const counts = new Map();
+        for (const row of rows) {
+          const category = categoryLabel(row);
+          counts.set(category, (counts.get(category) || 0) + 1);
+        }
+        const categories = document.createElement('p');
+        categories.textContent = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3)
+          .map(([label, total]) => `${label} ${total.toLocaleString('ja-JP')}件`).join(' · ');
+        const list = document.createElement('ul');
+        list.className = 'coverage-mesh-list';
+        if (!expanded) list.tabIndex = 0;
+        list.setAttribute('aria-label', 'メッシュ内の編集地物');
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.textContent = 'さらに表示';
+        let shown = 0;
+        const appendRows = () => {
+          const batch = rows.slice(shown, shown + 40);
+          for (const row of batch) {
+            const item = document.createElement('li');
+            const name = document.createElement('strong');
+            name.textContent = row.name || categoryLabel(row);
+            const meta = document.createElement('div');
+            const action = {create: '新規追加', modify: '既存地物を更新'}[row.action];
+            meta.textContent = [row.name && categoryLabel(row), action, formatJstDate(row.date), row.editorName]
+              .filter(Boolean).join(' · ');
+            const links = document.createElement('div');
+            links.className = 'coverage-mesh-links';
+            const object = osmLink(row.type, row.id, 'OSMで地物を見る');
+            const changeset = osmLink('changeset', row.changeset, `Changeset #${row.changeset}`);
+            if (object) links.append(object);
+            if (changeset) links.append(changeset);
+            item.append(name, meta, links);
+            list.append(item);
+          }
+          shown += batch.length;
+          more.hidden = shown >= rows.length;
+        };
+        more.addEventListener('click', appendRows);
+        details.append(categories, list, more);
+        appendRows();
+      };
+      if (expanded) renderRows();
+      else details.addEventListener('toggle', () => {
+        if (details.open && !details.querySelector('ul')) renderRows();
+      });
+      return content;
+    }
+
     map.on('click', FILL_LAYER_ID, event => {
       const feature = event.features?.[0];
       if (!feature) return;
-      const count = Number(feature.properties.count);
-      new maplibregl.Popup()
+      const {x, y} = feature.properties;
+      const rows = tileRows.get(tileKey(x, y)) || [];
+      meshPopup?.remove();
+      if (mobileLayout.matches) {
+        const latitude = tileYToLatitude(Number(y) + 0.5).toFixed(6);
+        const longitude = tileXToLongitude(Number(x) + 0.5).toFixed(6);
+        const viewerUrl = new URL('https://k-sakanoshita.github.io/Easy_Changeset_Viewer/');
+        viewerUrl.searchParams.set('autorun', '1');
+        viewerUrl.hash = `${TILE_ZOOM}/${latitude}/${longitude}`;
+        meshSheetViewer.href = viewerUrl.href;
+        meshSheetContent.replaceChildren(meshDetailContent(rows, true));
+        meshSheet.showModal();
+        meshSheetContent.scrollTop = 0;
+        return;
+      }
+      meshPopup = new maplibregl.Popup({maxWidth: 'min(360px, calc(100vw - 32px))'})
         .setLngLat(event.lngLat)
-        .setHTML(
-          `<strong>タイル ${feature.properties.tile}</strong><br>`
-          + `対象地物：${count.toLocaleString('ja-JP')}件`,
-        )
+        .setDOMContent(meshDetailContent(rows))
         .addTo(map);
     });
 
+    mobileLayout.addEventListener('change', () => {
+      meshPopup?.remove();
+      meshSheet.close();
+    });
     daysSelect.addEventListener('change', reload);
   </script>
 </body>
