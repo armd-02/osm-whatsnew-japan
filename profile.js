@@ -872,7 +872,7 @@ async function loadRareBadges() {
     const definitions = await loadDirectoryBadgeDefinitions();
     const badges = definitions.filter(badge => Number(badge.awardCount) > 0)
       .sort((a, b) => a.awardCount - b.awardCount || a.name.localeCompare(b.name, 'ja'))
-      .slice(0, 10);
+      .slice(0, 15);
     if (!badges.length) {
       status.textContent = '獲得者のいるバッジはありません。';
       return;
