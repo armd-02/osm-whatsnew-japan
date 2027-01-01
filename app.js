@@ -2567,11 +2567,15 @@ dateTo.addEventListener('change', () => {
   if (dateFrom.value > dateTo.value) dateFrom.value = dateTo.value;
   scheduleDateReload();
 });
-document.querySelector('#map-area-links').append(window.osmAreaLinks.menu(
+const mapAreaMenu = window.osmAreaLinks.menu(
   ['time', 'building', 'ecv'],
   () => window.osmAreaLinks.viewOf(map),
   {extras: service => service === 'ecv' ? window.osmAreaLinks.ecvDates(dateFrom.value, dateTo.value) : {}},
-));
+);
+mapAreaMenu.classList.replace('disclosure-panel', 'map-overlay-panel');
+mapAreaMenu.querySelector('summary').classList.add('timeline-action-button');
+mapAreaMenu.querySelectorAll('a').forEach(link => link.classList.add('timeline-action-button'));
+document.querySelector('#map-area-links').append(mapAreaMenu);
 
 const hasRequestedDates = validDateParameter(requestedDateFrom)
   && validDateParameter(requestedDateTo)
