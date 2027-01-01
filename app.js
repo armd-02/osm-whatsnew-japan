@@ -2572,7 +2572,7 @@ const mapAreaMenu = window.osmAreaLinks.menu(
   () => window.osmAreaLinks.viewOf(map),
   {extras: service => service === 'ecv' ? window.osmAreaLinks.ecvDates(dateFrom.value, dateTo.value) : {}},
 );
-mapAreaMenu.classList.replace('disclosure-panel', 'map-overlay-panel');
+mapAreaMenu.classList.remove('disclosure-panel');
 mapAreaMenu.querySelector('summary').classList.add('timeline-action-button');
 mapAreaMenu.querySelectorAll('a').forEach(link => link.classList.add('timeline-action-button'));
 document.querySelector('#map-area-links').append(mapAreaMenu);
