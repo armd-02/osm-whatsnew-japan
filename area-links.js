@@ -57,6 +57,7 @@
 
   function link(name, getView, {language = 'ja', about = false, extras = () => ({})} = {}) {
     const anchor = document.createElement('a');
+    anchor.className = 'related-service-link';
     anchor.target = '_blank';
     anchor.rel = 'noopener noreferrer';
     anchor.textContent = about ? services[name][3] : services[name][language === 'ja' ? 1 : 2];
@@ -71,7 +72,7 @@
 
   function menu(names, getView, {language = 'ja', about = false, extras, title} = {}) {
     const menu = document.createElement('details');
-    menu.className = 'osm-area-links';
+    menu.className = 'disclosure-panel';
     const summary = document.createElement('summary');
     summary.textContent = title || (about
       ? (language === 'ja' ? '関連サービス' : 'Related services')
@@ -88,7 +89,10 @@
       [...list.children].forEach((anchor, index) => {
         const description = document.createElement('small');
         description.textContent = descriptions[names[index]][language === 'ja' ? 0 : 1];
-        anchor.append(description);
+        const label = document.createElement('span');
+        label.textContent = anchor.textContent;
+        label.append(description);
+        anchor.replaceChildren(label);
       });
     }
     menu.append(summary, list);
