@@ -37,7 +37,7 @@
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css?v=20261231-1">
-  <link rel="stylesheet" href="index.css?v=20270101-3">
+  <link rel="stylesheet" href="index.css?v=20270101-4">
   <script src="area-links.js?v=20270101-2"></script>
 </head>
 
@@ -66,7 +66,6 @@
       <div id="map"></div>
       <section id="prefecture-filter" class="prefecture-filter" aria-label="都道府県で絞り込み" hidden></section>
       <div class="map-action-buttons">
-        <div id="map-area-links"></div>
         <button id="prefecture-filter-toggle" class="timeline-action-button timeline-region-button map-region-button" type="button" aria-expanded="false" aria-controls="prefecture-filter" hidden>地図から選ぶのをやめる</button>
       </div>
       <section id="demo-timescale" class="demo-timescale" hidden aria-label="星空モードのタイムスケール">
@@ -109,6 +108,7 @@
                 <option value="365">1年</option>
               </select>
             </label>
+            <button id="map-area-links-toggle" class="timeline-action-button" type="button" aria-expanded="false" aria-controls="map-area-links">この地域をもっと調べる</button>
             <div class="timeline-summary-playback">
               <span id="timeline-summary-count">累積0件</span>
               <div class="timeline-summary-range">
@@ -157,6 +157,7 @@
           </div>
         </div>
         </div>
+        <nav id="map-area-links" aria-label="この地域の関連サービス" hidden></nav>
       </section>
       <div id="map-marker-legend" class="map-marker-legend" role="group" aria-label="アイコン表示の凡例" data-display-mode="icons">
         <span class="map-legend-icons"><span class="map-marker-legend-item is-create"><svg viewBox="0 0 38 48" aria-hidden="true"><path d="M19 47C16 41 3 30 3 19a16 16 0 0 1 32 0c0 11-13 22-16 28Z"/></svg>新規</span><span class="map-marker-legend-item is-modify"><svg viewBox="0 0 38 48" aria-hidden="true"><path d="M19 47C16 41 3 30 3 19a16 16 0 0 1 32 0c0 11-13 22-16 28Z"/></svg>更新</span></span>
@@ -199,7 +200,7 @@
   <script src="modal.js?v=20260814-7"></script>
   <script src="help.js?v=20270101-2"></script>
   <script src="map-view.js?v=20270101-2"></script>
-  <script src="app.js?v=20270101-3"></script>
+  <script src="app.js?v=20270101-4"></script>
 </body>
 
 </html>

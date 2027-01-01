@@ -2567,15 +2567,20 @@ dateTo.addEventListener('change', () => {
   if (dateFrom.value > dateTo.value) dateFrom.value = dateTo.value;
   scheduleDateReload();
 });
-const mapAreaMenu = window.osmAreaLinks.menu(
-  ['time', 'building', 'ecv'],
-  () => window.osmAreaLinks.viewOf(map),
-  {extras: service => service === 'ecv' ? window.osmAreaLinks.ecvDates(dateFrom.value, dateTo.value) : {}},
-);
-mapAreaMenu.classList.replace('disclosure-panel', 'map-overlay-panel');
-mapAreaMenu.querySelector('summary').classList.add('timeline-action-button');
-mapAreaMenu.querySelectorAll('a').forEach(link => link.classList.add('timeline-action-button'));
-document.querySelector('#map-area-links').append(mapAreaMenu);
+const areaLinksToggle = document.querySelector('#map-area-links-toggle');
+const mapAreaLinks = document.querySelector('#map-area-links');
+for (const service of ['time', 'building', 'ecv']) {
+  const link = window.osmAreaLinks.link(service, () => window.osmAreaLinks.viewOf(map), {
+    extras: name => name === 'ecv' ? window.osmAreaLinks.ecvDates(dateFrom.value, dateTo.value) : {},
+  });
+  link.classList.add('timeline-action-button');
+  mapAreaLinks.append(link);
+}
+areaLinksToggle.addEventListener('click', () => {
+  const open = mapAreaLinks.hidden;
+  mapAreaLinks.hidden = !open;
+  areaLinksToggle.setAttribute('aria-expanded', String(open));
+});
 
 const hasRequestedDates = validDateParameter(requestedDateFrom)
   && validDateParameter(requestedDateTo)
