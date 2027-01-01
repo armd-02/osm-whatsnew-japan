@@ -149,6 +149,7 @@
     let categoryLabels = {};
     let meshPopup;
     let truncated = false;
+    let editSearchPeriod = {};
 
     const emptyFeatureCollection = () => ({type: 'FeatureCollection', features: []});
     const initialMapView = window.osmSharedMapView.read({
@@ -185,6 +186,7 @@
     });
     document.querySelector('#coverage-area-links').append(window.osmAreaLinks.menu(
       ['time', 'building', 'ecv'], () => window.osmAreaLinks.viewOf(map),
+      {extras: service => service === 'ecv' ? editSearchPeriod : {}},
     ));
 
     function longitudeToTileX(longitude, zoom = TILE_ZOOM) {
@@ -304,6 +306,7 @@
       const rows = [];
       let cursor = '';
       truncated = false;
+      editSearchPeriod = {};
 
       for (let request = 0; request < MAX_REQUESTS; request++) {
         const query = new URLSearchParams({
@@ -314,6 +317,18 @@
         if (cursor) query.set('cursor', cursor);
 
         const data = await readJson(`${apiUrl}?${query}`);
+        if (!cursor) {
+          const parseUtcSeconds = value => {
+            if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return NaN;
+            return Date.parse(value.replace(' ', 'T') + 'Z') / 1000;
+          };
+          const sttime = parseUtcSeconds(data.meta?.periodStart);
+          const edtime = parseUtcSeconds(data.meta?.periodEnd);
+          if (Number.isFinite(sttime) && sttime <= edtime && edtime <= Date.now() / 1000
+              && edtime - sttime <= 366 * 86400) {
+            editSearchPeriod = {sttime, edtime, timezn: '+09:00', timebasis: 'utc'};
+          }
+        }
         const batch = Array.isArray(data.items) ? data.items : [];
         rows.push(...batch);
         statusElement.textContent = `${rows.length.toLocaleString('ja-JP')}件を読み込んでいます…`;
@@ -395,6 +410,7 @@
         statusElement.textContent =
           `${rows.length.toLocaleString('ja-JP')}件${dateRange}・${tileRows.size.toLocaleString('ja-JP')}タイル ${suffix}`;
       } catch (error) {
+        editSearchPeriod = {};
         console.error(error);
         statusElement.textContent = `読み込みに失敗しました：${error.message}`;
       } finally {
@@ -503,7 +519,7 @@
       links.className = 'mesh-related-links';
       for (const service of ['ecv', 'building', 'time']) {
         const anchor = window.osmAreaLinks.link(service, () => view, {
-          extras: () => service === 'ecv' ? {autorun: '1'} : {},
+          extras: () => service === 'ecv' ? {...editSearchPeriod, autorun: '1'} : {},
         });
         anchor.className = 'related-service-link';
         links.append(anchor);

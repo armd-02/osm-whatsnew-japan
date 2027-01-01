@@ -162,6 +162,6 @@ python3 -m http.server 8000
 `pref=JP-27`、`from`、`to`、`days`、`time` と分析の `prefecture=27` を引き続き使用できます。
 Easy Changeset Viewer からは `source=ecv` 付きの期間を集計できる日付に調整し、調整内容を表示します。
 
-地物からは取得済みの変更セットID、更新密度メッシュからはその地理的範囲を渡します。
+地物からは取得済みの変更セットID、更新密度メッシュからはその地理的範囲と、APIが返した有効な検索期間を渡します。
 分析から建物カバー率マップへは選択中の都道府県コードを渡します。
 [連携仕様（Issue #7）](https://github.com/armd-02/osm-whatsnew-japan/issues/7)
