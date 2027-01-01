@@ -519,7 +519,12 @@
       links.className = 'mesh-related-links';
       for (const service of ['ecv', 'building', 'time']) {
         const anchor = window.osmAreaLinks.link(service, () => view, {
-          extras: () => service === 'ecv' ? {...editSearchPeriod, autorun: '1'} : {},
+          extras: () => {
+            if (service !== 'ecv') return {};
+            const {sttime, edtime} = editSearchPeriod;
+            return !sttime || edtime - sttime <= 31 * 86400
+              ? {...editSearchPeriod, autorun: '1'} : editSearchPeriod;
+          },
         });
         anchor.className = 'related-service-link';
         links.append(anchor);
