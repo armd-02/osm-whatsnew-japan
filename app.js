@@ -2570,7 +2570,7 @@ dateTo.addEventListener('change', () => {
 const mapAreaMenu = window.osmAreaLinks.menu(
   ['time', 'building', 'ecv'],
   () => window.osmAreaLinks.viewOf(map),
-  {extras: service => service === 'ecv' ? window.osmAreaLinks.ecvDates(dateFrom.value, dateTo.value) : {}},
+  {title: 'この地域の詳細', extras: service => service === 'ecv' ? window.osmAreaLinks.ecvDates(dateFrom.value, dateTo.value) : {}},
 );
 mapAreaMenu.classList.remove('disclosure-panel');
 const mapAreaIcon = document.createElement('span');
