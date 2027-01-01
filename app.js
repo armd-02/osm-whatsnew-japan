@@ -2573,8 +2573,10 @@ const mapAreaMenu = window.osmAreaLinks.menu(
   {extras: service => service === 'ecv' ? window.osmAreaLinks.ecvDates(dateFrom.value, dateTo.value) : {}},
 );
 mapAreaMenu.classList.remove('disclosure-panel');
-mapAreaMenu.querySelector('summary').classList.add('timeline-action-button');
-mapAreaMenu.querySelectorAll('a').forEach(link => link.classList.add('timeline-action-button'));
+const mapAreaIcon = document.createElement('span');
+mapAreaIcon.className = 'map-area-search-icon';
+mapAreaIcon.setAttribute('aria-hidden', 'true');
+mapAreaMenu.querySelector('summary').prepend(mapAreaIcon);
 document.querySelector('#map-area-links').append(mapAreaMenu);
 
 const hasRequestedDates = validDateParameter(requestedDateFrom)
