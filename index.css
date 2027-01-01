@@ -1883,15 +1883,6 @@
 }
 
 
-.index-page .map-related-link {
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(24, 54, 44, .2);
-}
-
-.index-page .map-related-link:hover {
-  background: #e4f1e9;
-}
-
-.index-page.is-demo-mode .map-related-link {
+.index-page.is-demo-mode #map-area-links {
   display: none;
 }

@@ -2015,6 +2015,12 @@ function showOsmMenu(entry, syncList = true) {
     ['OSMで表示', `https://www.openstreetmap.org/${osmType}/${entry.item.id}`],
     ['変更セット', `https://www.openstreetmap.org/changeset/${entry.item.changeset}`],
   ];
+  if (/^[1-9]\d{0,15}$/.test(String(entry.item.changeset))
+      && Number.isSafeInteger(Number(entry.item.changeset))) {
+    targets.push(['編集内容を詳しく見る', window.osmAreaLinks.urlFor('ecv', null, {
+      changeset: entry.item.changeset,
+    })]);
+  }
   targets.forEach(([label, href]) => {
     const link = document.createElement('a');
     link.href = href;
@@ -2561,6 +2567,12 @@ dateTo.addEventListener('change', () => {
   if (dateFrom.value > dateTo.value) dateFrom.value = dateTo.value;
   scheduleDateReload();
 });
+document.querySelector('#map-area-links').append(window.osmAreaLinks.menu(
+  ['time', 'building', 'ecv'],
+  () => window.osmAreaLinks.viewOf(map),
+  {extras: service => service === 'ecv' ? window.osmAreaLinks.ecvDates(dateFrom.value, dateTo.value) : {}},
+));
+
 const hasRequestedDates = validDateParameter(requestedDateFrom)
   && validDateParameter(requestedDateTo)
   && requestedDateFrom <= requestedDateTo;

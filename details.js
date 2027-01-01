@@ -228,13 +228,7 @@ function updatePrefectureUrl() {
 
 function updateBuildingCoverageLink() {
   const link = document.querySelector('#region-building-coverage');
-  if (!prefectureMap) return;
-  const url = window.osmSharedMapView.hashUrl(
-    'https://armd-02.github.io/osm-building-completeness/coverage.html',
-    window.osmSharedMapView.position(prefectureMap, 1),
-  );
-  // A selected prefecture is the scope of the report; the destination
-  // fits that prefecture rather than an unrelated map viewport.
+  const url = new URL('https://armd-02.github.io/osm-building-completeness/coverage.html');
   const feature = prefectureFeatures.find(item => prefectureName(item) === selectedPrefecture);
   const code = /^JP-(\d{2})$/.exec(feature?.properties?.['ISO3166-2'] || '');
   if (code) url.searchParams.set('pref', code[1]);
@@ -273,10 +267,6 @@ function initializePrefectureMap(geojson) {
   window.osmSharedMapControls.add(prefectureMap);
   window.osmSharedMapView.bind(prefectureMap);
   updateBuildingCoverageLink();
-  prefectureMap.on('moveend', updateBuildingCoverageLink);
-  const buildingLink = document.querySelector('#region-building-coverage');
-  buildingLink.addEventListener('click', updateBuildingCoverageLink);
-  buildingLink.addEventListener('auxclick', updateBuildingCoverageLink);
   prefectureMap.on('load', () => {
     prefectureMap.addSource('prefecture-boundaries', {type: 'geojson', data: geojson});
     const firstSymbolLayer = prefectureMap.getStyle().layers.find(layer => layer.type === 'symbol')?.id;

@@ -79,6 +79,7 @@
           <option value="365">直近1年</option>
         </select>
       </div>
+      <div id="coverage-area-links"></div>
       <p id="status" role="status" aria-live="polite">データを読み込んでいます…</p>
       <div id="grid-legend" class="legend" aria-label="約1kmメッシュ内の対象地物数" hidden>
         <span class="is-transparent" style="--color:transparent">0件</span>
@@ -110,8 +111,8 @@
 
   <script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
   <script src="modal.js?v=20260814-7"></script>
-  <script src="help.js?v=20261231-1"></script>
-  <script src="map-view.js?v=20270101-1"></script>
+  <script src="help.js?v=20270101-2"></script>
+  <script src="map-view.js?v=20270101-2"></script>
   <script>
     'use strict';
 
@@ -173,6 +174,18 @@
     if (initialMapView.bbox) window.osmAreaLinks.fit(map, initialMapView.bbox);
     window.osmSharedMapControls.add(map);
     window.osmSharedMapView.bind(map);
+    map.on('moveend', () => {
+      const url = new URL(location.href);
+      url.searchParams.delete('bbox');
+      const center = map.getCenter();
+      url.searchParams.set('lat', center.lat.toFixed(6));
+      url.searchParams.set('lon', center.lng.toFixed(6));
+      url.searchParams.set('zoom', map.getZoom().toFixed(2));
+      history.replaceState(history.state, '', url);
+    });
+    document.querySelector('#coverage-area-links').append(window.osmAreaLinks.menu(
+      ['time', 'building', 'ecv'], () => window.osmAreaLinks.viewOf(map),
+    ));
 
     function longitudeToTileX(longitude, zoom = TILE_ZOOM) {
       return Math.floor((longitude + 180) / 360 * (2 ** zoom));
@@ -480,40 +493,20 @@
 
     function meshRelatedLinks(x, y) {
       const view = {
-        lat: tileYToLatitude(Number(y) + 0.5),
-        lon: tileXToLongitude(Number(x) + 0.5),
-        zoom: TILE_ZOOM,
+        lat: tileYToLatitude(y + 0.5),
+        lon: tileXToLongitude(x + 0.5),
+        zoom: TILE_ZOOM - 1,
+        bbox: [tileXToLongitude(x), tileYToLatitude(y + 1),
+          tileXToLongitude(x + 1), tileYToLatitude(y)],
       };
-      const viewerUrl = window.osmSharedMapView.hashUrl(
-        'https://k-sakanoshita.github.io/Easy_Changeset_Viewer/', view,
-      );
-      viewerUrl.searchParams.set('autorun', '1');
-      const buildingUrl = window.osmSharedMapView.hashUrl(
-        'https://armd-02.github.io/osm-building-completeness/mesh-coverage.html', view,
-      );
       const links = document.createElement('div');
       links.className = 'mesh-related-links';
-      for (const [url, label, service] of [
-        [viewerUrl, '編集内容を詳しく見る', 'Easy Changeset Viewer'],
-        [buildingUrl, '建物の登録状況を調べる', ''],
-      ]) {
-        const link = document.createElement('a');
-        link.className = 'related-service-link';
-        link.href = url.href;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        const text = document.createElement('span');
-        text.textContent = label;
-        if (service) {
-          const small = document.createElement('small');
-          small.textContent = service;
-          text.append(small);
-        }
-        const hint = document.createElement('span');
-        hint.className = 'visually-hidden';
-        hint.textContent = '（新しいタブで開く）';
-        link.append(text, hint);
-        links.append(link);
+      for (const service of ['ecv', 'building', 'time']) {
+        const anchor = window.osmAreaLinks.link(service, () => view, {
+          extras: () => service === 'ecv' ? {autorun: '1'} : {},
+        });
+        anchor.className = 'related-service-link';
+        links.append(anchor);
       }
       return links;
     }
@@ -608,7 +601,12 @@
       meshPopup?.remove();
       meshSheet.close();
     });
-    daysSelect.addEventListener('change', reload);
+    daysSelect.addEventListener('change', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('days', daysSelect.value);
+      history.replaceState(history.state, '', url);
+      reload();
+    });
   </script>
 </body>
 

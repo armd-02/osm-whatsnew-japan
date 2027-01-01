@@ -31,12 +31,15 @@
         <details class="disclosure-panel"><summary>用語の見方</summary><p>「地物」は地図上のお店・施設・道路などの要素、「代表タグ」はその場所の種類を表す情報です。「マッパー」は地図を編集する人を指します。</p></details>
         <p class="map-guide-scope">タグ付きノードに加え、対象タグを持つwayとmultipolygon relationを対象としています。</p><p class="map-guide-note"><strong>時刻について</strong>OSMへの登録・更新時刻を示すもので、施設の開業日や現実世界での変更日を示すものではありません。</p>
         <section class="map-guide-data-use" aria-labelledby="map-guide-data-use-title"><h3 id="map-guide-data-use-title">公開編集情報の取り扱い</h3><p>OSM What’s New Japanは、OpenStreetMapで公開されている編集情報を取得し、日本国内の地図更新状況を可視化・集計しています。</p><p>取得・表示する情報にはOpenStreetMapのユーザー名、ユーザーID、編集日時、変更セット、編集対象地物およびその位置等が含まれる場合があります。</p><p>これらの情報は、OpenStreetMapの更新状況の可視化・統計分析、およびマッパーごとの活動状況を表示する目的で利用します。</p><p>マッパープロフィールのレベル・バッジ・活動地域・カテゴリ等は、収集対象となった公開編集情報から自動的に算出されます。これらはマッパーの能力、信頼性またはOpenStreetMapにおける全活動を評価するものではありません。</p></section>
-        <section class="map-guide-related" aria-labelledby="map-guide-related-title"><h3 id="map-guide-related-title">関連サービス</h3><a class="related-service-link" href="https://timemap.openacrossbase.net/" data-timemap-view target="_blank" rel="noopener noreferrer">少し昔の地図を見てみよう<span class="visually-hidden">（新しいタブで開く）</span></a><a class="related-service-link" href="https://armd-02.github.io/osm-building-completeness/index.html" target="_blank" rel="noopener noreferrer">OpenStreetMap建物カバー率（推定）<span class="visually-hidden">（新しいタブで開く）</span></a></section>
+        <section class="map-guide-related" id="map-guide-related"></section>
         <section class="map-guide-about" aria-label="運営情報、ソースコードとライセンス"><p class="map-guide-about-description">このWebフロントエンドのソースコードをGitHubで公開しています。</p><a class="site-info-repository map-guide-repository" href="https://github.com/armd-02/osm-whatsnew-japan" target="_blank" rel="noopener noreferrer"><span>GitHubでソースコードを見る</span><small>armd-02/osm-whatsnew-japan ↗</small></a><p class="map-guide-license">OpenStreetMapのデータはOpen Database License（ODbL）の下で提供されています。利用時は© OpenStreetMap contributorsの表示が必要です。</p><p class="map-guide-operator"><a href="https://www.openacrossbase.net/" target="_blank" rel="noopener noreferrer">制作・運営：Open Across Base<span class="visually-hidden">（運営サイトを新しいタブで開く）</span></a><br>プロフィール集計からの除外を希望する場合はご連絡ください。</p><p class="map-guide-disclaimer">OpenStreetMap FoundationおよびOpenStreetMap Foundation Japanの公式サービスではありません。</p></section>
       </div>
       <div class="app-modal-footer"><button class="map-guide-start" type="button">閉じる</button></div>`,
   });
 
+  dialog.querySelector('#map-guide-related').append(window.osmAreaLinks.menu(
+    ['time', 'building', 'ecv'], () => null, {about: true},
+  ));
   let openMode = '';
 
   function hasSeen() {

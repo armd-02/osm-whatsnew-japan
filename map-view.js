@@ -59,41 +59,14 @@
     }
   }
 
-  // TimeMap uses MapLibre's #zoom/lat/lon format. The building maps
-  // use the same hash format with Leaflet zoom levels (256px tiles).
-  function hashUrl(base, {lat, lon, zoom}) {
-    const url = new URL(base);
-    if ([lat, lon, zoom].every(Number.isFinite)) {
-      url.hash = `${Number(zoom.toFixed(2))}/${lat.toFixed(6)}/${lon.toFixed(6)}`;
-    }
-    return url;
-  }
-
-  function position(map, zoomOffset = 0) {
-    const center = map.getCenter();
-    return {lat: center.lat, lon: center.lng, zoom: map.getZoom() + zoomOffset};
-  }
-
   function bind(map) {
-    const timeMapLinks = document.querySelectorAll('[data-timemap-view]');
-    const updateTimeMapLinks = () => {
-      for (const link of timeMapLinks) {
-        link.href = hashUrl('https://timemap.openacrossbase.net/', position(map)).href;
-      }
-    };
-    const update = () => {
-      save(map);
-      updateTimeMapLinks();
-    };
+    const update = () => save(map);
     update();
     map.on('moveend', update);
-    for (const link of timeMapLinks) {
-      link.addEventListener('click', updateTimeMapLinks);
-      link.addEventListener('auxclick', updateTimeMapLinks);
-    }
   }
 
-  window.osmSharedMapView = {read, save, bind, hashUrl, position};
+  window.osmSharedMapView = {read, save, bind};
+
 })();
 
 (() => {
