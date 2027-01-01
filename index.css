@@ -1946,17 +1946,12 @@
 }
 
 #map-area-links .related-service-link {
-  display: block;
   min-height: 0;
   padding: 6px;
   border: 0;
   border-radius: 4px;
   background: transparent;
   font-weight: 500;
-}
-
-#map-area-links .related-service-link::after {
-  content: none;
 }
 
 #map-area-links .related-service-link:hover {
