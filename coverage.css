@@ -188,8 +188,7 @@ html,
   text-decoration: underline;
 }
 
-.coverage-mesh-links a[href],
-#mesh-sheet-viewer[href] {
+.coverage-mesh-links a[href] {
   cursor: pointer;
 }
 
@@ -231,19 +230,11 @@ html,
   font-size: 1rem;
 }
 
-#mesh-sheet-viewer {
-  margin-inline-start: auto;
-  color: #155e4a;
-  font-size: .78rem;
-  font-weight: 700;
-  line-height: 1.2;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
+
 
 .mesh-sheet-heading form {
   flex: none;
-  margin: 0;
+  margin: 0 0 0 auto;
 }
 
 .mesh-sheet-heading button {
@@ -287,4 +278,11 @@ html,
     width: calc(100% - 16px);
     padding: 10px
   }
+}
+
+
+.mesh-related-links {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 10px;
 }

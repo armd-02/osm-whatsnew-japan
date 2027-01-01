@@ -53,6 +53,7 @@ const map = new maplibregl.Map({
   style: NORMAL_MAP_STYLE,
   locale: window.osmSharedMapControls.locale,
 });
+if (initialMapView.bbox) window.osmAreaLinks.fit(map, initialMapView.bbox);
 window.osmSharedMapControls.add(map);
 window.osmSharedMapView.bind(map);
 
@@ -1032,6 +1033,8 @@ function replaceViewUrl(url) {
 
 function buildCurrentViewUrl() {
   const url = new URL(window.location.href);
+  url.searchParams.delete('bbox');
+  url.searchParams.delete('source');
   setMapPositionParameters(url);
 
   const code = prefectureCode(selectedPrefectureFeature());
@@ -2562,8 +2565,23 @@ const hasRequestedDates = validDateParameter(requestedDateFrom)
   && validDateParameter(requestedDateTo)
   && requestedDateFrom <= requestedDateTo;
 if (hasRequestedDates) {
-  dateFrom.value = requestedDateFrom;
-  dateTo.value = requestedDateTo;
+  const fromEcv = mapPageUrl.searchParams.get('source') === 'ecv';
+  const [start, end] = fromEcv
+    ? window.osmAreaLinks.recentDates(requestedDateFrom, requestedDateTo)
+    : [requestedDateFrom, requestedDateTo];
+  if (start <= end) {
+    dateFrom.value = start;
+    dateTo.value = end;
+  } else {
+    applyPresetDates();
+  }
+  if (dateFrom.value !== requestedDateFrom || dateTo.value !== requestedDateTo) {
+    const notice = document.createElement('p');
+    notice.className = 'map-status';
+    notice.setAttribute('role', 'status');
+    notice.textContent = `指定された期間（${requestedDateFrom}〜${requestedDateTo}）を表示できる期間（${dateFrom.value}〜${dateTo.value}）に調整しました。`;
+    status.before(notice);
+  }
   dateFrom.max = dateTo.value;
 } else {
   applyPresetDates();
@@ -2699,7 +2717,10 @@ function startInitialLoadWhenReady() {
 
 updateMapPositionUrl(new URL(mapPageUrl));
 map.on('moveend', () => {
-  if (!demoCanvas) updateMapPositionUrl(new URL(window.location.href));
+  if (demoCanvas) return;
+  const url = new URL(window.location.href);
+  url.searchParams.delete('bbox');
+  updateMapPositionUrl(url);
 });
 
 if (guide && !guide.hasSeen()) guide.open({mode: 'automatic', focusTarget: map.getCanvas()});

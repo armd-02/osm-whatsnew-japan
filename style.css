@@ -1092,3 +1092,58 @@ button {
   font-weight: 700;
   text-underline-offset: 2px;
 }
+
+
+/* 地図・集計から関連サービスへ */
+.related-service-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #b6cec4;
+  border-radius: 8px;
+  background: #f3f8f5;
+  color: #155e4a;
+  font-size: .85rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.related-service-link::after {
+  content: "↗";
+  flex: none;
+  font-size: 1rem;
+}
+
+.related-service-link:hover {
+  background: #e4f1e9;
+  border-color: #699b86;
+}
+
+.related-service-link:focus-visible {
+  outline: 2px solid #087f5b;
+  outline-offset: 2px;
+}
+
+.related-service-link small {
+  display: block;
+  margin-top: 2px;
+  color: #4b625c;
+  font-size: .72rem;
+  font-weight: 500;
+}
+
+.map-guide-related {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.map-guide-related h3 {
+  margin: 0;
+  color: #174f40;
+  font-size: 16px;
+}

@@ -36,8 +36,10 @@
   <meta name="twitter:description" content="OpenStreetMapで日本国内に追加・編集された地物を、地図とタイムスケールで検索し、更新状況を集計できます。">
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="style.css?v=20261208-1">
-  <link rel="stylesheet" href="index.css?v=20261226-4">
+  <link rel="stylesheet" href="style.css?v=20261231-1">
+  <link rel="stylesheet" href="index.css?v=20261231-1">
+  <link rel="stylesheet" href="area-links.css?v=20270101-1">
+  <script src="area-links.js?v=20270101-1"></script>
 </head>
 
 <body class="index-page">
@@ -65,6 +67,7 @@
       <div id="map"></div>
       <section id="prefecture-filter" class="prefecture-filter" aria-label="都道府県で絞り込み" hidden></section>
       <div class="map-action-buttons">
+        <a class="related-service-link map-related-link" href="https://timemap.openacrossbase.net/" data-timemap-view target="_blank" rel="noopener noreferrer">昔の地図と見比べる<span class="visually-hidden">（新しいタブで開く）</span></a>
         <button id="prefecture-filter-toggle" class="timeline-action-button timeline-region-button map-region-button" type="button" aria-expanded="false" aria-controls="prefecture-filter" hidden>地図から選ぶのをやめる</button>
       </div>
       <section id="demo-timescale" class="demo-timescale" hidden aria-label="星空モードのタイムスケール">
@@ -195,9 +198,9 @@
   </dialog>
   <script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
   <script src="modal.js?v=20260814-7"></script>
-  <script src="help.js?v=20261208-1"></script>
-  <script src="map-view.js?v=20260811-1"></script>
-  <script src="app.js?v=20261226-5"></script>
+  <script src="help.js?v=20261231-1"></script>
+  <script src="map-view.js?v=20270101-1"></script>
+  <script src="app.js?v=20270101-1"></script>
 </body>
 
 </html>

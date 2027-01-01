@@ -36,8 +36,10 @@
   <meta name="twitter:description" content="OSM What’s New Japanが収集した対象地物を、約1kmの地図タイル単位で集計して表示します。">
   <meta name="twitter:image" content="https://armd-01.sakura.ne.jp/whatsnew/image/whatsnew.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="style.css?v=20261208-1">
-  <link rel="stylesheet" href="coverage.css?v=20261208-7">
+  <link rel="stylesheet" href="style.css?v=20261231-1">
+  <link rel="stylesheet" href="coverage.css?v=20261231-1">
+  <link rel="stylesheet" href="area-links.css?v=20270101-1">
+  <script src="area-links.js?v=20270101-1"></script>
 </head>
 
 <body class="coverage-page">
@@ -97,7 +99,6 @@
   <dialog id="mesh-sheet" aria-labelledby="mesh-sheet-title">
     <div class="mesh-sheet-heading">
       <h2 id="mesh-sheet-title">メッシュ内の編集</h2>
-      <a id="mesh-sheet-viewer" target="_blank" rel="noopener noreferrer">Easy Changeset View</a>
       <form method="dialog">
         <button type="submit" aria-label="閉じる" autofocus>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
@@ -109,8 +110,8 @@
 
   <script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
   <script src="modal.js?v=20260814-7"></script>
-  <script src="help.js?v=20261208-1"></script>
-  <script src="map-view.js?v=20260811-1"></script>
+  <script src="help.js?v=20261231-1"></script>
+  <script src="map-view.js?v=20270101-1"></script>
   <script>
     'use strict';
 
@@ -129,12 +130,14 @@
 
     const statusElement = document.querySelector('#status');
     const daysSelect = document.querySelector('#days');
+    const requestedDays = new URLSearchParams(location.search).get('days');
+    if ([...daysSelect.options].some(option => option.value === requestedDays)) daysSelect.value = requestedDays;
+
     const zoomLevel = document.querySelector('#zoom-level');
     const gridLegend = document.querySelector('#grid-legend');
     const heatmapLegend = document.querySelector('#heatmap-legend');
     const meshSheet = document.querySelector('#mesh-sheet');
     const meshSheetContent = document.querySelector('#mesh-sheet-content');
-    const meshSheetViewer = document.querySelector('#mesh-sheet-viewer');
     const mobileLayout = window.matchMedia('(max-width: 700px)');
     document.querySelector('#zoom-notice').textContent =
       `ズーム ${MIN_DISPLAY_ZOOM} から約1kmメッシュを表示`;
@@ -167,6 +170,7 @@
     document.querySelector('.site-intro-close').addEventListener('click', () => {
       window.setTimeout(() => map.resize(), 0);
     });
+    if (initialMapView.bbox) window.osmAreaLinks.fit(map, initialMapView.bbox);
     window.osmSharedMapControls.add(map);
     window.osmSharedMapView.bind(map);
 
@@ -474,7 +478,47 @@
       return link;
     }
 
-    function meshDetailContent(rows, expanded = false) {
+    function meshRelatedLinks(x, y) {
+      const view = {
+        lat: tileYToLatitude(Number(y) + 0.5),
+        lon: tileXToLongitude(Number(x) + 0.5),
+        zoom: TILE_ZOOM,
+      };
+      const viewerUrl = window.osmSharedMapView.hashUrl(
+        'https://k-sakanoshita.github.io/Easy_Changeset_Viewer/', view,
+      );
+      viewerUrl.searchParams.set('autorun', '1');
+      const buildingUrl = window.osmSharedMapView.hashUrl(
+        'https://armd-02.github.io/osm-building-completeness/mesh-coverage.html', view,
+      );
+      const links = document.createElement('div');
+      links.className = 'mesh-related-links';
+      for (const [url, label, service] of [
+        [viewerUrl, '編集内容を詳しく見る', 'Easy Changeset Viewer'],
+        [buildingUrl, '建物の登録状況を調べる', ''],
+      ]) {
+        const link = document.createElement('a');
+        link.className = 'related-service-link';
+        link.href = url.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        const text = document.createElement('span');
+        text.textContent = label;
+        if (service) {
+          const small = document.createElement('small');
+          small.textContent = service;
+          text.append(small);
+        }
+        const hint = document.createElement('span');
+        hint.className = 'visually-hidden';
+        hint.textContent = '（新しいタブで開く）';
+        link.append(text, hint);
+        links.append(link);
+      }
+      return links;
+    }
+
+    function meshDetailContent(rows, x, y, expanded = false) {
       const content = document.createElement('div');
       content.className = 'coverage-mesh';
       const title = document.createElement('strong');
@@ -482,7 +526,7 @@
       title.textContent = places.length === 1 ? `${places[0]}周辺` : '選択したメッシュ';
       const count = document.createElement('p');
       count.textContent = `編集地物 ${rows.length.toLocaleString('ja-JP')}件`;
-      content.append(title, count);
+      content.append(title, count, meshRelatedLinks(x, y));
       if (!rows.length) return content;
 
       const details = document.createElement(expanded ? 'div' : 'details');
@@ -549,20 +593,14 @@
       const rows = tileRows.get(tileKey(x, y)) || [];
       meshPopup?.remove();
       if (mobileLayout.matches) {
-        const latitude = tileYToLatitude(Number(y) + 0.5).toFixed(6);
-        const longitude = tileXToLongitude(Number(x) + 0.5).toFixed(6);
-        const viewerUrl = new URL('https://k-sakanoshita.github.io/Easy_Changeset_Viewer/');
-        viewerUrl.searchParams.set('autorun', '1');
-        viewerUrl.hash = `${TILE_ZOOM}/${latitude}/${longitude}`;
-        meshSheetViewer.href = viewerUrl.href;
-        meshSheetContent.replaceChildren(meshDetailContent(rows, true));
+        meshSheetContent.replaceChildren(meshDetailContent(rows, x, y, true));
         meshSheet.showModal();
         meshSheetContent.scrollTop = 0;
         return;
       }
       meshPopup = new maplibregl.Popup({maxWidth: 'min(360px, calc(100vw - 32px))'})
         .setLngLat(event.lngLat)
-        .setDOMContent(meshDetailContent(rows))
+        .setDOMContent(meshDetailContent(rows, x, y))
         .addTo(map);
     });
 
